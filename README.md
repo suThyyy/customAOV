@@ -1,5 +1,7 @@
 # CustomAOV
 
+Room Modes v2 đã được PO nghiệm thu localhost với Supabase thật. Production đã apply migrations01–07 →09 (DBA Match-ID-only correction) →08; postflight do PO xác nhận PASS, gates kiểm tra read-only đều ON. SQL trong db/migrations là source đã áp dụng, không tự động chạy lại khi publish Git. Xem [admin runbook](docs/ADMIN_RESULT_CORRECTION_RUNBOOK.md); register và Git closeout ở repository frontend docs/product/ROOM_MODES_RELEASE_REGISTER.md và ROOM_MODES_RELEASE_FINALIZATION.md. Mô tả Room phía dưới có phần legacy; contract v2 hỗ trợ NORMAL/COMPETITIVE BO1/3/5/7 và roster riêng từng Game. Frontend deployment/Git release chưa được xác nhận hoàn tất.
+
 **Beyond Random Teams. Build Your Competitive Legacy.**
 
 CustomAOV là nền tảng cộng đồng dành cho người chơi **Liên Quân Mobile**, hướng đến việc tổ chức các trận đấu Custom, quản lý phòng, xây dựng cộng đồng và giải đấu, đồng thời ghi nhận thành tích thi đấu một cách minh bạch.

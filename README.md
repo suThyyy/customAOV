@@ -1,6 +1,8 @@
 # CustomAOV
 
-Room Modes v2 đã được PO nghiệm thu localhost với Supabase thật. Production đã apply migrations01–07 →09 (DBA Match-ID-only correction) →08; postflight do PO xác nhận PASS, gates kiểm tra read-only đều ON. SQL trong db/migrations là source đã áp dụng, không tự động chạy lại khi publish Git. Xem [admin runbook](docs/ADMIN_RESULT_CORRECTION_RUNBOOK.md); register và Git closeout ở repository frontend docs/product/ROOM_MODES_RELEASE_REGISTER.md và ROOM_MODES_RELEASE_FINALIZATION.md. Mô tả Room phía dưới có phần legacy; contract v2 hỗ trợ NORMAL/COMPETITIVE BO1/3/5/7 và roster riêng từng Game. Frontend deployment/Git release chưa được xác nhận hoàn tất.
+Room Modes v2 đã được PO nghiệm thu localhost với Supabase thật. Production đã apply migrations01–07 →09 (DBA Match-ID-only correction) →08; postflight do PO xác nhận PASS, gates kiểm tra read-only đều ON. SQL trong db/migrations là source đã áp dụng, không tự động chạy lại khi publish Git. Git release đã merge vào dev/main của cả hai repository ngày 01/12/2026: Backend main `8b4e60a8885ad56e92f96e956c08f4018ee2c51b`, Frontend main `87be3e3426361727a303092a64226a3ae905a682`. Đây không phải xác nhận Vercel deployment hoặc hosted E2E; HUY-38 vẫn In Review chờ Preview evidence.
+
+Xem [admin runbook](docs/ADMIN_RESULT_CORRECTION_RUNBOOK.md), [release register](https://github.com/suThyyy/customaov-platform/blob/main/docs/product/ROOM_MODES_RELEASE_REGISTER.md) và [Git closeout](https://github.com/suThyyy/customaov-platform/blob/main/docs/product/ROOM_MODES_RELEASE_FINALIZATION.md). Giữ nguyên SQL/checksums, không replay migrations. Vercel do người phụ trách khác quản lý, ngoài phạm vi repository cleanup.
 
 **Beyond Random Teams. Build Your Competitive Legacy.**
 
@@ -76,6 +78,8 @@ Công cụ chia đội nhanh, tách biệt với Room Management:
 Quick Team dành cho cả Guest và tài khoản đã đăng nhập; không bắt buộc Auth, không tạo Supabase Room và không cần Queue, Realtime hay BO Series. Dữ liệu mặc định chỉ dùng trong phiên công cụ. Quy tắc balancing nên nhất quán với Room Mode trong phạm vi khả thi.
 
 ### Rooms
+
+> Phần luồng/trạng thái và quy tắc chi tiết dưới đây ghi lại mô hình legacy v1, không phải acceptance contract v2. V2 hỗ trợ NORMAL/COMPETITIVE BO1/3/5/7, roster riêng từng Game, Kick không tự fill và Hero/Lane chỉ khóa khi confirm kết quả thành công. Dùng [Room Modes plan](https://github.com/suThyyy/customaov-platform/blob/main/docs/product/ROOM_MODES_IMPLEMENTATION_PLAN.md) và SQL/RPC hiện hành khi phát triển; không áp lại các quy tắc legacy mâu thuẫn.
 
 Module dành cho **Admin** tổ chức Custom Match. **User** chủ yếu tham gia Queue bằng invite link hoặc được Admin thêm theo quy tắc của phòng.
 
@@ -166,7 +170,7 @@ CustomAOV sử dụng **một codebase React + TypeScript**, hỗ trợ hai ngu�
 
 Các module sử dụng chung domain contracts; không tách Git branch chỉ để phân biệt Mock và Supabase. Module mới có thể phát triển **Mock-first**, sau đó tích hợp Backend theo hợp đồng nghiệp vụ đã chốt. Ownership và kiểm tra quyền truy cập cần được thiết kế ngay từ đầu, dù giao diện quản trị RBAC được hoàn thiện sau.
 
-**Trạng thái:** Room/BO Series đã có triển khai Backend và Frontend, nhưng vẫn đang được nghiệm thu vận hành và xử lý các vấn đề UAT. Community, Tournament và quản trị RBAC là các hạng mục mở rộng; việc truy xuất và xác minh dữ liệu trận từ game chưa được coi là đã triển khai.
+**Trạng thái:** Room Modes v2 đã được PO chấp nhận và Git release vào dev/main. Preview acceptance của HUY-38 vẫn cần evidence riêng; không suy từ localhost UAT thành hosted Production PASS. Community/Tournament có Mock groundwork ở frontend, chưa đồng nghĩa Backend/hosted hoàn chỉnh; tự động truy xuất/xác minh dữ liệu trận từ game chưa được triển khai.
 
 ## 4. Tương lai tích hợp và hợp tác
 

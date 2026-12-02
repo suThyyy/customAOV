@@ -1,6 +1,6 @@
 // Fresh native PostgreSQL only. No connection URL, credentials or existing database accepted.
 import { createRequire } from 'node:module';
-import { resolve, join, basename, sep } from 'node:path';
+import { join, basename, sep } from 'node:path';
 import { readFileSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
@@ -15,8 +15,8 @@ export const ids = {
 export const migration = name => readFileSync(new URL(`../../db/migrations/${name}.sql`, import.meta.url), 'utf8');
 export const foundation = () => migration('20261130_01_game_roster_foundation');
 
-export async function startLocalPostgres(workspace) {
- const require = createRequire(resolve(workspace, 'package.json'));
+export async function startLocalPostgres() {
+ const require = createRequire(import.meta.url);
  const { Client } = require('pg');
  const pgBin = process.env.HUY31_PG_BIN;
  if (!pgBin) throw new Error('Set HUY31_PG_BIN to a complete local PostgreSQL bin directory');

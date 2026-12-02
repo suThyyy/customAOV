@@ -4,7 +4,7 @@ import { performance } from 'node:perf_hooks';
 import { readFileSync } from 'node:fs';
 import { bootstrap, as, ids, foundation, migration, startLocalPostgres } from './helpers/huy31-local-postgres.mjs';
 
-const cluster = await startLocalPostgres(process.argv[2] ?? '../customaov-platform');
+const cluster = await startLocalPostgres();
 const db = cluster.db;
 try {
  await bootstrap(db);

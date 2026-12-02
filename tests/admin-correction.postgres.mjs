@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { bootstrap,as,ids,migration,startLocalPostgres,version,roomFixture,startGame,report } from './helpers/huy31-local-postgres.mjs';
-const cluster=await startLocalPostgres(process.argv[2]??'../customaov-platform'),db=cluster.db;
+const cluster=await startLocalPostgres(),db=cluster.db;
 let checks=0;
 const eq=(a,b)=>{assert.deepEqual(a,b);checks++;};
 const denied=async(c,q,args,pattern)=>{await assert.rejects(c.query(q,args),pattern);checks++;};

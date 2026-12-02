@@ -1,10 +1,9 @@
 // Disposable PostgreSQL/WASM only. Never accepts a database URL.
-// node tests/platform-roles.postgres.mjs ../customaov-platform
+// node tests/platform-roles.postgres.mjs (requires the original private source fixture)
 import { createRequire } from 'node:module';
-import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-const require = createRequire(resolve(process.argv[2] ?? '../customaov-platform', 'package.json'));
+const require = createRequire(import.meta.url);
 const { PGlite } = require('@electric-sql/pglite');
 const db = new PGlite();
 let checks = 0;

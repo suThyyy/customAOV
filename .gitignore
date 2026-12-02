@@ -1,0 +1,10 @@
+# Local environment and diagnostic output; preserve files on disk.
+.env
+.env.*
+!.env.example
+*.log
+node_modules/
+coverage/
+
+# Exact historical Production function metadata is a private local fixture.
+/docs/migration02_production_source.json

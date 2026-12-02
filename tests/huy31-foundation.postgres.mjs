@@ -1,9 +1,9 @@
-// Usage: node tests/huy31-foundation.postgres.mjs ../customaov-platform
+// Usage: node tests/huy31-foundation.postgres.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ids, foundation, startLocalPostgres, bootstrap, as, roomFixture, version, startGame, report } from './helpers/huy31-local-postgres.mjs';
 
-const cluster = await startLocalPostgres(process.argv[2] ?? '../customaov-platform');
+const cluster = await startLocalPostgres();
 const db = cluster.db;
 let checks = 0;
 const equal = (actual, expected, label) => { assert.deepEqual(actual, expected, label); checks++; };

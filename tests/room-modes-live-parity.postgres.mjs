@@ -19,7 +19,7 @@ for(const [,signature,hash] of expected){
  assert.equal(md5(f.prosrc.replace(guard,'')),hash,signature+' exact historical preimage verified');
 }
 console.log('PASS: all17 current live RPC bodies reverse exactly to historical migration02 fingerprints; no guessed original export.');
-const cluster=await startLocalPostgres(process.argv[2]??'../customaov-platform');
+const cluster=await startLocalPostgres();
 try {
  await bootstrap(cluster.db); await as(cluster.db,null,'postgres');
  const localColumns=(await cluster.db.query(`select c.relname "table",a.attname "column",format_type(a.atttypid,a.atttypmod) type,a.attnotnull as "notnull"

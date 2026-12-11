@@ -10,7 +10,7 @@ All Community tables have RLS on and no grants for `anon`, `authenticated` or `s
 |---|---|---|---|
 | `list_communities()` | anon, authenticated | Everyone | `CommunitySummary[]` of non-deleted Communities, oldest first. Signed-out callers get `my_role`, `my_request`, `my_invite_id`, `open_room_id` = `null` |
 | `read_community(p_community_id uuid)` | anon, authenticated | Everyone | `CommunitySnapshot` (visibility below) |
-| `create_community(p_command_id uuid, p_settings jsonb)` | authenticated | Permanent account that owns no Community | `uuid`: the new Community id, equal to `p_command_id` |
+| `create_community(p_command_id uuid, p_settings jsonb)` | authenticated | Approved platform organizer or admin (else `not_organizer`) that owns no Community | `uuid`: the new Community id, equal to `p_command_id` |
 | `command_community(p_community_id uuid, p_expected_version int, p_command_id uuid, p_action jsonb)` | authenticated | Per action (table below) | `void` |
 | `search_invitable_users(p_community_id uuid, p_query text)` | authenticated | Owner, admin | `CommunityPerson[]`, at most 10, by name; members and anonymous accounts excluded |
 | `open_event_room(p_event_id uuid, p_command_id uuid)` | authenticated | See "Event Rooms" | `uuid`: the Room id |

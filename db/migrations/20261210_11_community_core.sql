@@ -365,6 +365,9 @@ create function public.create_community(p_command_id uuid,p_settings jsonb) retu
 language plpgsql security definer set search_path=pg_catalog,public,extensions as $$
 declare me uuid:=public.community_require_uid(); s public.communities; hash text; old public.community_command_receipts;
 begin
+ -- Creating needs an approved platform organizer/admin; SHARE serializes with role revocation.
+ perform 1 from public.profiles where id=me and role in ('organizer','admin') and role_approved_at is not null for share;
+ if not found then raise exception 'not_organizer' using errcode='42501'; end if;
  if p_command_id is null then raise exception 'invalid_input'; end if;
  hash:=encode(extensions.digest(jsonb_build_object('settings',p_settings)::text,'sha256'),'hex');
  perform pg_advisory_xact_lock(hashtextextended('community-create:'||p_command_id::text,0));

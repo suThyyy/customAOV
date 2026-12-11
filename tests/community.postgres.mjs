@@ -38,7 +38,7 @@ try {
    [id, `p${i}@example.invalid`, { display_name: `Player ${String(i).padStart(2, '0')}`, ingame_name: `ign${i}` }]);
  }
  await db.query("update public.game_profiles set current_rank='Cao Thủ',main_roles=array['Rừng','Tà Thần'] where user_id=$1", [P[0]]);
- const A = ids.user; // plain account, Community owner
+ const A = ids.user; // Community owner, promoted to platform admin below
 
  // Tables are RPC-only.
  const tables = (await db.query(`select c.relname,c.relrowsecurity,
@@ -47,7 +47,14 @@ try {
  eq(tables.length, 11);
  eq(tables.every(t => t.relrowsecurity && !t.a && !t.g), true, 'RLS on, no client table privileges');
 
- // create_community: id = command id, replay, one owned Community, validation.
+ // create_community: approved organizers only, id = command id, replay, one owned Community, validation.
+ const promote = async id => {
+  await as(db, null, 'postgres');
+  await db.query("select public.assign_platform_role($1,'admin','local fixture','disposable test only')", [id]);
+ };
+ await as(db, A);
+ await reject(rpc('create_community', { p_command_id: randomUUID(), p_settings: settings('Hội A') }), 'not_organizer');
+ await promote(A); await promote(ids.other);
  await as(db, A);
  const createId = randomUUID();
  const cid = await rpc('create_community', { p_command_id: createId, p_settings: settings('Hội A') });
@@ -409,6 +416,8 @@ try {
  await reject(read(cid), 'not_found');
  await reject(act(cid, { type: 'join' }), 'not_found');
  eq((await rpc('list_communities')).map(c => c.name), ['Hội B', 'Hội A mới']);
+ await reject(rpc('create_community', { p_command_id: randomUUID(), p_settings: settings('Hội của P14') }), 'not_organizer');
+ await promote(P[13]); await as(db, P[13]);
  eq(typeof await rpc('create_community', { p_command_id: randomUUID(), p_settings: settings('Hội của P14') }), 'string', 'deleted Community frees the owner slot');
  console.log(`PASS: ${checks} community assertions (create, list/read visibility, join modes, requests, invites, roles, tiers, kick, transfer, posts, moderation, events, RSVP order, open_event_room, plain event host, sessions, delete).`);
 } finally { await cluster.stop(); }

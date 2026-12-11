@@ -1,6 +1,10 @@
 # Apply migration 10–12 lên Supabase
 
-**Trạng thái: CHƯA APPLY.** Owner duyệt và tự chạy trong Supabase SQL Editor, project `mbgiwrocfacxianindfp`. Chọn lúc không ai đang chơi.
+**Trạng thái: ĐÃ APPLY 11/12/2026.** Project `mbgiwrocfacxianindfp`, Owner duyệt, agent chạy qua Supabase SQL Editor trong Edge của Owner. Preflight `READY` (78/78), postflight `DONE` (104/104); trước và sau đều 31 phòng, 0 phòng mở, 0 ván đang chạy, 6 tài khoản. Không chạy lại ba file này.
+
+Mỗi file được dán dưới dạng một lệnh `DO` chứa nguyên nội dung đã commit (bỏ `begin;` và `commit;` ngoài cùng), có kiểm tra md5 trước khi chạy. Postflight xác nhận mã nguồn hàm khớp.
+
+## Cách đã định
 
 Copy file bằng PowerShell (mở ở thư mục repo). Phải có `-Encoding UTF8`, nếu không chữ tiếng Việt sẽ hỏng:
 
@@ -40,4 +44,4 @@ Get-Content -Raw -Encoding UTF8 <file> | Set-Clipboard
 
 ## Kiểm tra trên Postgres local
 
-`npm run test:release-10-12`: preflight, apply với xuống dòng CRLF và quyền mặc định của Supabase, postflight, và các trường hợp phải báo `STOP`. Chưa phải bằng chứng trên Supabase thật.
+`npm run test:release-10-12`: preflight, apply với xuống dòng CRLF và quyền mặc định của Supabase, postflight, và các trường hợp phải báo `STOP`.

@@ -1,6 +1,6 @@
 # Room flow v2 contract (migration 10)
 
-`db/migrations/20261210_10_room_flow_v2.sql` adds the Host commands the Room flow mock needs (decisions A–M in base-workspace `docs/project/GAP.md`). **It is local only.** Applying it to Supabase needs a separate Owner approval, after the approved order 01–07 → 09 → 08. It must run as `postgres`.
+`db/migrations/20261210_10_room_flow_v2.sql` adds the Host commands the Room flow mock needs (decisions A–M in base-workspace `docs/project/GAP.md`). **Applied to Supabase on 2026-12-11** (see RELEASE_10_12.md), after the approved order 01–07 → 09 → 08. It must run as `postgres`.
 
 Every command takes `(p_room_id, p_version, p_command_id, …)`, is Host-only through `room_v2_lock`, fails with `40001` on a stale version, and replays by `command_id` (a different payload under the same id fails with `COMMAND_PAYLOAD_MISMATCH`). All are granted to `authenticated` only.
 

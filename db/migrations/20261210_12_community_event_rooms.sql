@@ -88,4 +88,5 @@ begin
 end $$;
 revoke all on function public.open_event_room(uuid,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.open_event_room(uuid,uuid) to authenticated;
+notify pgrst, 'reload schema';
 commit;

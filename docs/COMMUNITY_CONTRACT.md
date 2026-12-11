@@ -1,6 +1,6 @@
 # Community contract (migrations 11–12)
 
-`db/migrations/20261210_11_community_core.sql` and `db/migrations/20261210_12_community_event_rooms.sql` implement the Community MVP from base-workspace `docs/project/COMMUNITY_SCOPE.md` (decisions 1–16). JSON keys match `base-frontend-web/src/api/communityTypes.ts`. **They are local only.** Applying them to Supabase needs a separate Owner approval, after 01–07 → 09 → 08 → 10. They must run as `postgres`.
+`db/migrations/20261210_11_community_core.sql` and `db/migrations/20261210_12_community_event_rooms.sql` implement the Community MVP from base-workspace `docs/project/COMMUNITY_SCOPE.md` (decisions 1–16). JSON keys match `base-frontend-web/src/api/communityTypes.ts`. **Applied to Supabase on 2026-12-11** (see RELEASE_10_12.md), after 01–07 → 09 → 08 → 10. They must run as `postgres`.
 
 All Community tables have RLS on and no grants for `anon`, `authenticated` or `service_role`; every read and write goes through the SECURITY DEFINER RPCs below (`search_path=pg_catalog,public`). Anonymous Auth sessions count as signed out.
 

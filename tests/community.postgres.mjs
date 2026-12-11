@@ -161,7 +161,7 @@ try {
  await reject(act(cidB, { type: 'request' }), 'join_mode');
  await reject(act(cidB, { type: 'join' }), 'join_mode');
 
- // Roles, tiers, kick, transfer, leave.
+ // Roles, tiers, kick, leave.
  await as(db, ids.other);
  await reject(act(cid, { type: 'set_role', user_id: P[1], role: 'admin' }), 'not_owner');
  await as(db, A);
@@ -169,7 +169,7 @@ try {
  await act(cid, { type: 'set_role', user_id: P[1], role: 'admin' });
  await reject(act(cid, { type: 'set_role', user_id: P[1], role: 'owner' }), 'invalid_input');
  await reject(act(cid, { type: 'set_role', user_id: A, role: 'member' }), 'cannot_target_owner');
- await reject(act(cid, { type: 'leave' }), 'owner_must_transfer');
+ await reject(act(cid, { type: 'leave' }), 'owner_cannot_leave');
  await as(db, ids.other);
  await act(cid, { type: 'set_tier', user_id: P[0], tier: 2 });
  await reject(act(cid, { type: 'set_tier', user_id: P[0], tier: 6 }), 'invalid_input');
@@ -186,7 +186,6 @@ try {
  eq(snap.members.find(m => m.user_id === P[0]), { user_id: P[0], display_name: 'Player 01', handle: 'ign1', rank: 'Cao Thủ', lane: 'Rừng',
   role: 'member', tier: 2, joined_at: snap.members.find(m => m.user_id === P[0]).joined_at });
  eq(snap.members.some(m => m.user_id === P[11]), false);
- await reject(act(cid, { type: 'transfer_owner', user_id: ids.other }), 'already_owner');
  await act(cid, { type: 'set_role', user_id: P[1], role: 'member' });
 
  // Posts: moderation, announcements, likes, comments, reports.
@@ -399,25 +398,19 @@ try {
  await roomCmd('add_room_player_v2', first, { p_display_name: 'Khách' });
  eq((await roomState(first)).members.length, 4, 'plain quick-event host adds a guest');
 
- // Transfer, leave, delete.
- await as(db, A);
- await reject(act(cid, { type: 'transfer_owner', user_id: P[11] }), 'target_not_member');
- await act(cid, { type: 'transfer_owner', user_id: P[13] });
- snap = await read(cid);
- eq([snap.owner_id, snap.my_role, snap.members[0].user_id], [P[13], 'admin', P[13]]);
+ // Leave, delete.
+ await as(db, ids.other);
  await reject(act(cid, { type: 'delete_community', confirm_name: 'Hội A' }), 'not_owner');
  await act(cid, { type: 'leave' });
- eq((await read(cid)).my_role, null);
- const again = await rpc('create_community', { p_command_id: randomUUID(), p_settings: settings('Hội A mới') });
- eq((await read(again)).my_role, 'owner', 'after transfer the old owner may own a new Community');
- await as(db, P[13]);
+ eq((await read(cid)).my_role, null, 'an admin may leave');
+ await as(db, A);
+ await reject(act(cid, { type: 'leave' }), 'owner_cannot_leave');
  await reject(act(cid, { type: 'delete_community', confirm_name: 'Hội a' }), 'invalid_input');
  await act(cid, { type: 'delete_community', confirm_name: 'Hội A' });
  await reject(read(cid), 'not_found');
  await reject(act(cid, { type: 'join' }), 'not_found');
- eq((await rpc('list_communities')).map(c => c.name), ['Hội B', 'Hội A mới']);
- await reject(rpc('create_community', { p_command_id: randomUUID(), p_settings: settings('Hội của P14') }), 'not_organizer');
- await promote(P[13]); await as(db, P[13]);
- eq(typeof await rpc('create_community', { p_command_id: randomUUID(), p_settings: settings('Hội của P14') }), 'string', 'deleted Community frees the owner slot');
- console.log(`PASS: ${checks} community assertions (create, list/read visibility, join modes, requests, invites, roles, tiers, kick, transfer, posts, moderation, events, RSVP order, open_event_room, plain event host, sessions, delete).`);
+ eq((await rpc('list_communities')).map(c => c.name), ['Hội B']);
+ const again = await rpc('create_community', { p_command_id: randomUUID(), p_settings: settings('Hội A mới') });
+ eq((await read(again)).my_role, 'owner', 'deleted Community frees the owner slot');
+ console.log(`PASS: ${checks} community assertions (create, list/read visibility, join modes, requests, invites, roles, tiers, kick, leave, posts, moderation, events, RSVP order, open_event_room, plain event host, sessions, delete).`);
 } finally { await cluster.stop(); }

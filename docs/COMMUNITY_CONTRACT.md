@@ -33,13 +33,12 @@ All Community tables have RLS on and no grants for `anon`, `authenticated` or `s
 | `join` | non-member | `join_mode='open'` only, else `join_mode` |
 | `request` | non-member | `join_mode='approval'` only. One pending request; a new one is allowed after rejection or cancel |
 | `cancel_request` | requester | Pending request required |
-| `leave` | member, admin | The owner gets `owner_must_transfer` |
+| `leave` | member, admin | The owner gets `owner_cannot_leave`; ownership never moves, the owner can only delete the Community |
 | `decide_request` | owner, admin | `request_id`, `approve` |
 | `invite` | owner, admin | Permanent account, not a member, no pending invite |
 | `revoke_invite` | owner, admin | Pending invite of this Community |
 | `respond_invite` | invited account | `accept=true` joins in **every** join mode, including approval |
 | `set_role` | owner | `role` admin/member; never the owner |
-| `transfer_owner` | owner | Target is a member who owns no other Community; the old owner becomes admin |
 | `set_tier` | owner, admin | `tier` 1–5 or `null` |
 | `kick` | owner, admin | Owner never; admins kick plain members only (`not_owner`); never yourself |
 | `create_post` | member | Body ≤2000. `announcement` only for owner/admin and is auto-pinned. In a `moderated` Community plain members' posts start `pending` |
@@ -86,10 +85,10 @@ Field sources:
 
 Raised as the exception message (`error.message`):
 
-`not_authenticated`, `not_found`, `not_member`, `not_manager`, `not_owner`, `already_owner`, `already_member`, `already_requested`, `already_invited`, `join_mode`, `stale_version` (SQLSTATE 40001), `command_mismatch`, `invalid_input`, `invalid_state`, `target_not_member`, `cannot_target_owner`, `owner_must_transfer`, `event_closed`, `not_registered`, `too_early`.
+`not_authenticated`, `not_found`, `not_member`, `not_manager`, `not_owner`, `already_owner`, `already_member`, `already_requested`, `already_invited`, `join_mode`, `stale_version` (SQLSTATE 40001), `command_mismatch`, `invalid_input`, `invalid_state`, `target_not_member`, `cannot_target_owner`, `owner_cannot_leave`, `event_closed`, `not_registered`, `too_early`.
 
 `open_event_room` can also fail with the existing Room code `ROOM_MODES_V2_NOT_READY`. Calls by `anon` to authenticated-only RPCs fail with PostgreSQL `permission denied`.
 
 ## Verification
 
-`npm run test:community` (141 assertions on disposable PostgreSQL, migrations 01–07 → 09 → 08 → 10 → 11 → 12) covers every RPC and action with success and rejection cases: wrong role, wrong join mode, stale version, duplicate command id, payload mismatch, too early, second owned Community, non-member and signed-out reads, RLS/grants, concurrent `open_event_room`, plain-account event host starting, confirming, cancelling and closing, plain accounts still unable to create or command normal Rooms, and derived `status`/`sessions`.
+`npm run test:community` (139 assertions on disposable PostgreSQL, migrations 01–07 → 09 → 08 → 10 → 11 → 12) covers every RPC and action with success and rejection cases: wrong role, wrong join mode, stale version, duplicate command id, payload mismatch, too early, second owned Community, non-member and signed-out reads, RLS/grants, concurrent `open_event_room`, plain-account event host starting, confirming, cancelling and closing, plain accounts still unable to create or command normal Rooms, and derived `status`/`sessions`.

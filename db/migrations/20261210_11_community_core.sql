@@ -432,7 +432,7 @@ begin
   if not found then raise exception 'not_found'; end if;
  elsif t='leave' then
   perform public.community_need(my_role,'member');
-  if my_role='owner' then raise exception 'owner_must_transfer'; end if;
+  if my_role='owner' then raise exception 'owner_cannot_leave'; end if;
   perform public.community_remove_member(c.id,me);
  elsif t='decide_request' then
   perform public.community_need(my_role,'manager');
@@ -464,8 +464,8 @@ begin
   -- An invite admits the account in every join mode, including approval.
   if v_bool then perform public.community_add_member(c.id,me);
   else update public.community_invites set status='declined',decided_at=statement_timestamp() where id=inv.id; end if;
- elsif t in ('set_role','transfer_owner','set_tier','kick') then
-  perform public.community_need(my_role,case when t in ('set_role','transfer_owner') then 'owner' else 'manager' end);
+ elsif t in ('set_role','set_tier','kick') then
+  perform public.community_need(my_role,case when t='set_role' then 'owner' else 'manager' end);
   target:=public.community_id(p_action,'user_id');
   target_role:=public.community_role(c.id,target);
   if target_role is null then raise exception 'target_not_member'; end if;
@@ -474,13 +474,6 @@ begin
    if v_text not in ('admin','member') then raise exception 'invalid_input'; end if;
    if target_role='owner' then raise exception 'cannot_target_owner'; end if;
    update public.community_members set role=v_text where community_id=c.id and user_id=target;
-  elsif t='transfer_owner' then
-   if target=me then raise exception 'invalid_input'; end if;
-   perform pg_advisory_xact_lock(hashtextextended('community-owner:'||target::text,0));
-   if exists(select from public.communities where owner_id=target and deleted_at is null) then raise exception 'already_owner'; end if;
-   update public.community_members set role='admin' where community_id=c.id and user_id=me;
-   update public.community_members set role='owner' where community_id=c.id and user_id=target;
-   update public.communities set owner_id=target where id=c.id;
   elsif t='set_tier' then
    if jsonb_typeof(p_action->'tier') is null or jsonb_typeof(p_action->'tier')='null' then v_tier:=null;
    elsif jsonb_typeof(p_action->'tier')='number' and (p_action->>'tier') ~ '^[1-5]$' then v_tier:=(p_action->>'tier')::integer;

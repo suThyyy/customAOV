@@ -12,6 +12,7 @@
     "test:room-flow": "node tests/room-flow-v2.postgres.mjs",
     "test:community": "node tests/community.postgres.mjs",
     "test:release-10-12": "node tests/release-10-12.postgres.mjs",
+    "test:room-discovery": "node tests/room-discovery.postgres.mjs",
     "test:admin-correction": "node tests/admin-correction.postgres.mjs",
     "test:audit": "node tests/room-modes-audit.postgres.mjs",
     "test:concurrency": "node tests/phase3-concurrency.cjs"

@@ -425,4 +425,5 @@ do $$ declare sig text; begin
   execute 'grant execute on function public.'||sig||' to authenticated';
  end loop;
 end $$;
+notify pgrst, 'reload schema';
 commit;

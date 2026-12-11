@@ -596,4 +596,5 @@ do $$ declare sig text; begin
  execute 'grant execute on function public.list_communities() to anon';
  execute 'grant execute on function public.read_community(uuid) to anon';
 end $$;
+notify pgrst, 'reload schema';
 commit;

@@ -1,5 +1,18 @@
 # Team & Tournament — Migration Review / Guide
 
+## Migration 20 · HUY-62 · Đã áp dụng trên DEV theo human confirmation
+
+Human xác nhận preflight PASS, migration 20 áp dụng thành công, postflight PASS và behavioral SQL 30/30 PASS trên Supabase DEV. Codex chưa tự xác minh database trong vòng finalize này do Supabase MCP lỗi OAuth ở lần kiểm tra trước. Giữ trình tự bên dưới cho audit và môi trường khác. Không replay 14–19 hoặc 20 trên DEV.
+
+1. `db/verification/competition_snapshot_preflight.sql` chỉ đọc. Dừng khi khác chữ ký, hash, quyền, RLS, profile hoặc phase. So sánh source nếu có drift, không bỏ guard.
+2. `db/migrations/20261221_20_competition_historical_snapshot_room_phase.sql` trong một transaction. Thay đúng một đoạn mỗi hàm qua pg_get_functiondef, kiểm tra metadata pg_proc và hash sau thay. Không backfill. Hai helper đọc chạy SECURITY DEFINER với search_path cố định, trigger dùng quyền invoker. Không cấp EXECUTE mới cho client.
+3. `db/verification/competition_snapshot_postflight.sql` chỉ đọc. Kiểm tra thêm bảng riêng, FK, trigger và quyền helper.
+4. Chỉ trên DEV cô lập, chạy `db/verification/competition_snapshot_tests.sql` theo hướng dẫn đầu file. Đặt cờ xác nhận trong buffer sau BEGIN, chạy toàn bộ một lần, kiểm tra 30 assertions và ROLLBACK. Kiểm tra UI Supabase với BTC, starter, dự bị và khách.
+
+Nếu lỗi trong transaction, ROLLBACK. Sau COMMIT, dừng START và chốt giải trong thời gian sửa. Dùng migration khắc phục được duyệt để khôi phục bốn định nghĩa đã lưu với CREATE OR REPLACE, kiểm tra lại ACL và quyền đọc. Giữ bảng riêng cùng dữ liệu đã ghi, không xóa hoặc sửa snapshot. Bản đọc cũ vẫn trả JSONB roster đã mở rộng và sẽ không ghép metadata Game nếu khôi phục read_game_detail_v2. Không chỉnh ledger.
+
+## Lịch sử bản 14–19
+
 ## DEV state and provenance
 
 Migrations 14–19 đã được **user apply thành công qua Supabase SQL Editor trên DEV**. Không replay các files này. Migration ledger có thể rỗng do manual application; không repair ledger và không suy missing migrations từ ledger.

@@ -1,5 +1,21 @@
 # Team & Tournament Backend Contract — review candidate
 
+## Bổ sung migration 20 · HUY-62 / HUY-56
+
+Bản 14–19 đã được bàn giao. Human xác nhận migration 20 đã áp dụng trên Supabase DEV, preflight và postflight PASS, 30/30 assertions PASS. Codex chưa độc lập đối chiếu DEV trong vòng finalize này. Giữ nguyên chữ ký RPC và các trường hiện có.
+
+- `read_competition` trả roster khi BTC hoặc thành viên Community của đội có quyền. Khi hoàn tất, đọc từ `historical_roster` cả dự bị, không nối ngược hồ sơ hiện tại. Ví dụ rút gọn của một phần tử mới
+  `{"account_id":"…","captain":true,"display_name":"Linh","avatar_url":null,"rank":"cao-thu","lane":"mid","snapshot_at":"2026-12-21T02:00:00Z"}`.
+  Bản cũ chỉ có account_id và captain vẫn hợp lệ. Trường chưa biết có thể thiếu hoặc null.
+- `matches[]` có thêm `room_phase` cho graph hiện tại. Ví dụ `{"node_id":"W1-1","room_phase":"IN_GAME"}`. Giá trị null nếu phòng chưa mở, sai cặp hoặc người đọc thiếu quyền. Chỉ BTC, thành viên hai đội hoặc người có quyền Room được thấy phase. Khách và người ngoài không có quyền nhận null. Không trả lobby hoặc assignment trong match.
+- OPEN, PREPARING, IN_GAME, BETWEEN_GAMES, MATCH_COMPLETE, SERIES_COMPLETE và CLOSED dùng trạng thái Core. UI ưu tiên BYE, FORFEIT và kết quả đã chốt. Chỉ dùng suy luận cũ khi thiếu khóa.
+- `read_game_detail_v2` và Game trong `read_competition_room` giữ quyền Core. Ví dụ rút gọn
+  `{"roster":{"players":[{"member_id":"…","account_id":"…","display_name":"Linh","rank":"cao-thu","captain":true,"preferred_lane":"mid","avatar_url":null,"snapshot_at":"2026-12-21T01:00:00Z"}]},"game":{"assignments":[{"member_id":"…","hero":"Alice","lane":"support"}]}}`.
+  member_id là ID trong Room. Lane thực và Hero chỉ lấy từ assignments cùng member_id. START ghi hồ sơ, xác nhận kết quả chốt phân công. Game cũ và Custom Room giữ payload Core.
+- Chỉ lưu tham chiếu HTTPS public Supabase Storage theo danh sách cho phép, bỏ URL ký tạm, query, fragment và nguồn ngoài. Không sao chép file. Chủ sở hữu vẫn có thể thay hoặc xóa ảnh. `read_competition_achievements` giữ nguyên dữ liệu giải thưởng.
+
+## Lịch sử bản 14–19
+
 19/12/2026 · v1.1 supplementary acceptance · **Migrations 14–19 đã apply trên DEV; contract vẫn chờ accepted handoff HUY-51**.
 
 User cung cấp: preflight PASS, migrations APPLIED SUCCESSFULLY, Graph 372/372 PASS, Business PASS, Rework V2 PASS và postflight PASS. Codex xác minh source/DEV parity và tự chạy read-only postflight (community_lock_order=true), source tests 35/35 PASS. Supplementary Acceptance V2 **56 assertions PASS (user-provided)**; concurrency **NOT RUN**. Không suy các kết quả này thành 105-case PASS. Đợt cleanup không đổi API/business rules hoặc migration đã apply.

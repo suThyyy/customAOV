@@ -1,5 +1,20 @@
 # Team & Tournament — Backend Test Report
 
+## 21/12/2026 · Migration 20 validation
+
+Người vận hành xác nhận trên Supabase DEV: preflight PASS, migration 20 áp dụng thành công, postflight PASS và 30/30 behavioral assertions PASS. Đây là bằng chứng do human cung cấp. Codex không chạy lại SQL hoặc kiểm tra database DEV trong vòng finalize này. Concurrency và Supabase UI integration vẫn chưa chạy.
+
+Codex tự chạy lại 35/35 backend source tests bằng Node 22. Frontend workspace được kiểm tra lại riêng khi finalize. Kết quả 30/30 chỉ áp dụng cho fixture migration 20, không hàm ý toàn bộ 105 acceptance cases đã PASS.
+
+## 21/12/2026 · HUY-62 · Kết quả local
+
+- Node 22.24.0 chạy 35/35 source tests. Node 20 mặc định ở thư mục backend không nạp được các test ESM. Các test hiện có không thực thi migration 20.
+- Đối chiếu source 07, 17, 18, 19 cho bốn vị trí thay thế duy nhất và tám hash trước/sau. Chưa đối chiếu DEV do Supabase OAuth.
+- FE 459 test web, 89 contracts, 18 team-core. Typecheck và hai build thành công. Lint còn hai cảnh báo Fast Refresh ở AppContext. Chrome Mock kiểm tra roster cũ, roster mới, thẻ và modal IN_GAME, 10 starter sau reload.
+- Human báo cáo PASS cho preflight, apply, postflight và 30/30 assertions SQL. Codex không tự chạy lại. Concurrency và tích hợp Supabase UI vẫn NOT RUN. Fixture gồm P01–P12 (quyền, phase, stale, xử thua), G01–G05 (START, assignment, bất biến), T01–T07 (dự bị, awards, đổi hồ sơ, chuyển đội trưởng, giải thể, legacy) và ba kiểm tra mỗi chế độ Custom. PREPARING, CLOSED và sai cặp được mô phỏng trên dòng fixture.
+
+## Lịch sử bản 14–19
+
 19/12/2026 · Sau Final Backend Audit; Supplementary Acceptance V2: human-run 56 assertions PASS.
 
 ## Evidence ledger

@@ -1,5 +1,16 @@
 # Team & Tournament — Backend Implementation Report
 
+## 21/12/2026 · HUY-62 · Migration 20 đã áp dụng trên DEV
+
+Nhánh `feat/competition-historical-snapshot` từ main local 08ea76b. Human xác nhận đã áp dụng migration 20 trên Supabase DEV. Preflight, postflight và 30/30 assertions PASS do human thực hiện. Codex chưa kiểm tra database DEV độc lập trong vòng finalize này. Bản 14–19 bên dưới là lịch sử trước đợt bổ sung.
+
+- `competition_progress` gọi `competition_snapshot_member` trong UPDATE hiện có. Chỉ lấy tên, hạng và đường sở trường qua community_person, avatar được lọc, account_id, captain và thời điểm. Giữ điều kiện hoàn tất, danh sách thành viên, tên/logo và khóa chống trùng giải thưởng.
+- `command_competition_room` bổ sung một INSERT sau START thành công. Bảng riêng `competition_game_snapshots` dùng game_id làm PK và FK tới header đã seal, JSONB theo đúng 10 member_id. Không mở rộng SELECT trực tiếp của game_players. RLS không có policy cho client, thu hồi quyền trực tiếp và chặn UPDATE/DELETE/TRUNCATE. Không tạo bản ghi từ BYE hay xử thua.
+- Tên room_members có thể cũ khi tái sử dụng. `competition_detail_roster` gọi read_game_roster trước rồi ghép hồ sơ lúc START cho Game có snapshot, giữ thứ tự Core. Không thay đổi assignment, tỷ số, lịch sử cũ hay eligibility.
+- `read_competition` nối rooms theo PK, giải, node và hai đội, giữ lọc graph_version và thứ tự. Không thêm RPC cho từng trận. FE dùng cùng matchLabel cho thẻ và chi tiết. Lưu lineup chỉ cập nhật version theo migration 18.
+
+## Lịch sử bản 14–19
+
 19/12/2026 · Supplementary acceptance & cleanup · branch `feat/tournament_v1.1`.
 
 ## Current state and evidence

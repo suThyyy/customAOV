@@ -1,0 +1,26 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const {readFileSync}=require('node:fs')
+const migration=name=>readFileSync('db/migrations/20261222_'+name+'.sql','utf8')
+test('ordinary batch and rotation use guarded receipt/lock/finish paths',()=>{
+ const sql=migration('22_room_turns')
+ for(const op of ['fifo','batch']){
+   const start=sql.indexOf(",'"+op+"',payload)")
+   assert.ok(start>0)
+   assert.match(sql.slice(start),/room_v2_lock[\s\S]*room_v2_finish/)
+ }
+ assert.equal(sql.match(/perform public.competition_forbid_ordinary/g).length,2)
+ assert.match(sql,/used\+n>50/)
+ assert.match(sql,/h.user_id=auth.uid\(\) and m.user_id=uid/)
+ assert.doesNotMatch(sql,/(update|insert into|delete from) public.competition_/i)
+})
+test('OBS source exposes only the published snapshot to anonymous callers',()=>{
+ const sql=migration('23_room_broadcast')
+ assert.match(sql,/select frame from public.room_broadcasts where link=p_link/)
+ assert.match(sql,/enable row level security/)
+ assert.doesNotMatch(sql,/grant .*control_broadcast.* to anon|invite_code|lobby_code|match_id|reason|to_jsonb\(/i)
+ assert.match(sql,/preview is distinct from p_expected/)
+ assert.match(sql,/from public.rooms where id=p_room for update;[\s\S]*p_revision is distinct from coalesce\(b.revision,0\)/)
+ assert.match(sql,/p_scene not in \('lineup','live','win'\) then\s+players:='\[\]'/)
+ assert.match(sql,/when 'revoke' then null/)
+})

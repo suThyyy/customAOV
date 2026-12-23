@@ -79,7 +79,7 @@ The exception message is the code; the web maps it in `src/api/platformAdmin.ts`
 ## Before applying
 
 1. Turn on TOTP in Supabase Auth. Without it nobody can reach `aal2` and the admin area stays closed.
-2. Write a preflight and a postflight like `release_10_12`, then record SHA-256.
+2. Follow `docs/RELEASE_24_26.md`: preflight, the three files, postflight.
 3. The web may ship first: without these RPCs it runs on built-in defaults.
 4. Each Super Admin should set up TOTP right after release. Until then, someone holding only the password could enrol their own device.
 

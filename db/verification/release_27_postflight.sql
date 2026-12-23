@@ -14,6 +14,7 @@ checks(name,ok) as (
   where tgrelid='public.room_series'::regclass and tgname='broadcast_v2_draft_series' and tgenabled='O')
  union all select 'private helpers',not exists(select from pg_proc p where p.oid=any(array[
   to_regprocedure('public.broadcast_v2_authorize(uuid)'),to_regprocedure('public.broadcast_v2_editing(uuid,uuid)'),
-  to_regprocedure('public.broadcast_v2_state(uuid,uuid)'),to_regprocedure('public.broadcast_v2_transfer_draft()')])
+  to_regprocedure('public.broadcast_v2_state(uuid,uuid)'),to_regprocedure('public.broadcast_v2_transfer_draft()'),
+  to_regprocedure('public.broadcast_v2_result_at(uuid,jsonb)')])
   and (has_function_privilege('anon',p.oid,'EXECUTE') or has_function_privilege('authenticated',p.oid,'EXECUTE'))))
 select case when bool_and(ok) over() then 'DONE' else 'STOP' end verdict,name,ok from checks;

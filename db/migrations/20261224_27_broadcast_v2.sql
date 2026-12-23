@@ -41,8 +41,7 @@ begin
  select d.channel_id,d.actor_id,new.id::text||':1',d.version,d.slots,d.updated_at
  from public.broadcast_v2_drafts d join public.broadcast_v2_channels c on c.id=d.channel_id
  where (c.room_id=new.room_id or c.tournament_id=(select competition_tournament_id from public.rooms where id=new.room_id))
-  and d.game_ref in (new.room_id::text||':r'||new.round_no||':1',
-   new.room_id::text||':r'||greatest(new.round_no-1,0)||':1')
+  and d.game_ref=new.room_id::text||':r'||new.round_no||':1'
  on conflict(channel_id,actor_id,game_ref) do nothing;
  return new;
 end $$;
@@ -104,7 +103,10 @@ begin
   a:='Đội xanh'; b:='Đội đỏ';
   w_a:=s.blue_wins; w_b:=s.red_wins;
  end if;
- if g.id is not null then
+ if c.kind='tournament' and m.result_type='FORFEIT' and m.winner_id is not null then
+  result:=jsonb_build_object('context',jsonb_build_object('roomId',r.id,'gameRef',ref),
+   'gameNumber',null,'status','series_won','winner',case when m.winner_id=m.team_a then 'a' else 'b' end);
+ elsif g.id is not null then
   result:=jsonb_build_object('context',jsonb_build_object('roomId',r.id,'gameRef',s.id::text||':'||g.game_no),
    'gameNumber',(select count(*) from public.series_games where series_id=s.id and game_no<=g.game_no and cancelled_at is null));
   if g.ended_at is not null and g.winner is not null then
@@ -114,9 +116,6 @@ begin
     'winner',case when c.kind='tournament' and m.finalized_at is not null and m.winner_id is not null then
      case when m.winner_id=m.team_a then 'a' else 'b' end else g.winner end);
   else result:=result||'{"status":"pending"}'::jsonb; end if;
- elsif c.kind='tournament' and m.result_type='FORFEIT' and m.winner_id is not null then
-  result:=jsonb_build_object('context',jsonb_build_object('roomId',r.id,'gameRef',ref),
-   'gameNumber',null,'status','series_won','winner',case when m.winner_id=m.team_a then 'a' else 'b' end);
  else result:=null; end if;
  if g.id is not null and g.game_no=n and g.ended_at is null then
   if c.kind='tournament' then
@@ -148,7 +147,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('memberId',p->>'memberId','lane',a.value->>'lane','hero',a.value->>'hero')
    order by (p->>'slot')::integer),'[]'::jsonb) into seeded
   from jsonb_array_elements(members) p left join lateral
-   (select value from jsonb_array_elements(coalesce(g.assignments,'[]'::jsonb))
+   (select value from jsonb_array_elements(case when g.game_no=n then coalesce(g.assignments,'[]'::jsonb) else '[]'::jsonb end)
     where value->>'member_id'=case when c.kind='tournament' then
      (select rm.id::text from public.room_members rm where rm.room_id=r.id and rm.user_id=(p->>'memberId')::uuid limit 1)
      else p->>'memberId' end limit 1) a on true;
@@ -164,9 +163,35 @@ begin
   'members',members,'waiting',waiting,'result',result,'draft',draft);
 end $$;
 
+create function public.broadcast_v2_result_at(p_channel uuid,p_context jsonb) returns jsonb
+language plpgsql security definer set search_path=pg_catalog,public as $$
+declare c public.broadcast_v2_channels; s public.room_series; g public.series_games;
+ m public.competition_matches; room uuid; series uuid; game_number integer;
+begin
+ select * into c from public.broadcast_v2_channels where id=p_channel;
+ room:=(p_context->>'roomId')::uuid;
+ if c.kind='tournament' then
+  select * into m from public.competition_matches where tournament_id=c.tournament_id and room_id=room;
+  if m.result_type='FORFEIT' and m.winner_id is not null then
+   return jsonb_build_object('status','series_won','winner',case when m.winner_id=m.team_a then 'a' else 'b' end);
+  end if;
+ end if;
+ series:=split_part(p_context->>'gameRef',':',1)::uuid;
+ select * into s from public.room_series where id=series and room_id=room;
+ if not found then return '{"status":"pending"}'::jsonb; end if;
+ game_number:=split_part(p_context->>'gameRef',':',2)::integer;
+ select * into g from public.series_games where series_id=s.id and game_no=game_number and cancelled_at is null;
+ if g.id is null or g.ended_at is null or g.winner is null then return '{"status":"pending"}'::jsonb; end if;
+ return jsonb_build_object('status',case when (select room_mode from public.rooms where id=room)<>'NORMAL'
+  and (select count(*) from public.series_games past where past.series_id=s.id and past.game_no<=g.game_no
+   and past.cancelled_at is null and past.ended_at is not null and past.winner=g.winner)>s.best_of/2
+  then 'series_won' else 'game_won' end,'winner',g.winner);
+end $$;
+
 create function public.broadcast_v2_state(p_channel uuid,p_room uuid) returns jsonb
 language plpgsql security definer set search_path=pg_catalog,public as $$
-declare c public.broadcast_v2_channels; editing jsonb; published_edit jsonb; matches jsonb; outputs jsonb; label text; stale text; current_context jsonb;
+declare c public.broadcast_v2_channels; editing jsonb; published_edit jsonb; matches jsonb; outputs jsonb;
+ label text; stale text; scene text; current_result jsonb; current_context jsonb; same_game boolean;
 begin
  c:=public.broadcast_v2_authorize(p_channel);
  if c.kind='tournament' and p_room is not null and not exists
@@ -178,20 +203,40 @@ begin
   begin published_edit:=public.broadcast_v2_editing(c.id,(c.context->>'roomId')::uuid);
   exception when others then published_edit:=null; end;
  end if;
- if c.presentation->>'scene'='RESULT_FRAME' then current_context:=published_edit->'result'->'context';
- else current_context:=published_edit->'context'; end if;
- if c.published_result is distinct from (case when jsonb_typeof(published_edit->'result')='object'
-  then (((published_edit->'result')-'context')-'gameNumber') end) then stale:='RESULT';
- elsif c.published_score is distinct from published_edit->'teams' then stale:='SCORE';
- elsif c.context is distinct from current_context or
-  c.published_roster is distinct from published_edit->'members' then stale:='ROSTER'; end if;
+ scene:=c.presentation->>'scene';
+ if c.presentation is not null and (c.presentation->>'expiresAt' is null or
+  (c.presentation->>'expiresAt')::timestamptz>clock_timestamp()) then
+  current_context:=published_edit->'context';
+  if scene='RESULT_FRAME' then
+   begin current_result:=public.broadcast_v2_result_at(c.id,c.context);
+   exception when others then current_result:=null; end;
+   if c.published_result is distinct from current_result then stale:='RESULT'; end if;
+  end if;
+  if stale is null and c.published_score is distinct from
+   jsonb_build_object('teams',published_edit->'teams','bestOf',published_edit->'bestOf') then stale:='SCORE'; end if;
+  if stale is null and scene<>'RESULT_FRAME' and c.context is distinct from current_context then
+   same_game:=false;
+   begin
+    select exists(select from public.room_series s where s.room_id=(c.context->>'roomId')::uuid
+     and s.id=split_part(current_context->>'gameRef',':',1)::uuid
+     and c.context->>'gameRef'=s.room_id::text||':r'||s.round_no||':1'
+     and current_context->>'gameRef'=s.id::text||':1') into same_game;
+   exception when others then same_game:=false; end;
+   if not same_game then stale:='SCORE'; end if;
+  end if;
+  if stale is null and scene in ('WAITING','LINEUP') and c.published_roster is distinct from
+   (case when scene='WAITING' then jsonb_build_object('members',published_edit->'members','waiting',published_edit->'waiting')
+    else published_edit->'members' end) then stale:='ROSTER'; end if;
+ end if;
  if c.kind='room' then select room_name into label from public.rooms where id=c.room_id;
  else select name into label from public.competition_tournaments where id=c.tournament_id; end if;
  if c.kind='tournament' then
   select coalesce(jsonb_agg(jsonb_build_object('roomId',m.room_id,'nodeId',m.node_id,'label',m.node_id,
-   'teamA',a.name,'teamB',b.name,'bestOf',m.best_of,'finalized',m.finalized_at is not null) order by m.node_id),'[]'::jsonb)
-  into matches from public.competition_matches m left join public.competition_teams a on a.id=m.team_a
-   left join public.competition_teams b on b.id=m.team_b where m.tournament_id=c.tournament_id;
+   'teamA',a.team_name,'teamB',b.team_name,'bestOf',m.best_of,'finalized',m.finalized_at is not null) order by m.node_id),'[]'::jsonb)
+  into matches from public.competition_matches m left join public.competition_registrations a
+   on a.tournament_id=m.tournament_id and a.team_id=m.team_a
+   left join public.competition_registrations b on b.tournament_id=m.tournament_id and b.team_id=m.team_b
+   where m.tournament_id=c.tournament_id;
  else matches:='[]'::jsonb; end if;
  select coalesce(jsonb_agg(jsonb_build_object('clientId',client_id,'lastSeenAt',last_seen_at,
   'renderedRevision',rendered_revision,'state',state) order by last_seen_at desc),'[]'::jsonb)
@@ -246,7 +291,7 @@ begin
   jsonb_typeof(p_draft->'version') is distinct from 'number' then raise exception 'INVALID_REQUEST'; end if;
  ref:=p_draft->>'gameRef';
  if ref is null or ref !~ '^[0-9a-fA-F-]{36}:(r[0-9]+:)?[0-9]+$' or
-  (p_draft->>'version') is null or (p_draft->>'version') !~ '^[0-9]+$' then raise exception 'INVALID_REQUEST'; end if;
+  (p_draft->>'version') is null or (p_draft->>'version') !~ '^[0-9]{1,9}$' then raise exception 'INVALID_REQUEST'; end if;
  begin perform split_part(ref,':',1)::uuid;
  exception when others then raise exception 'INVALID_REQUEST'; end;
  draft_room:=case when c.kind='room' then c.room_id else
@@ -485,8 +530,9 @@ begin
    'startsAt',clock_timestamp(),'expiresAt',expiry);
   c.published_source:=preview->>'sourceVersion';
   edit:=public.broadcast_v2_editing(c.id,room);
-  c.published_roster:=edit->'members';
-  c.published_score:=edit->'teams';
+  c.published_roster:=case when req->>'scene'='WAITING' then
+   jsonb_build_object('members',edit->'members','waiting',edit->'waiting') else edit->'members' end;
+  c.published_score:=jsonb_build_object('teams',edit->'teams','bestOf',edit->'bestOf');
   c.published_result:=case when jsonb_typeof(edit->'result')='object'
    then ((edit->'result')-'context')-'gameNumber' end;
  elsif action='REPLAY' then
@@ -565,6 +611,7 @@ begin
 end $$;
 
 revoke all on function public.broadcast_v2_transfer_draft(),public.broadcast_v2_authorize(uuid),public.broadcast_v2_editing(uuid,uuid),
+ public.broadcast_v2_result_at(uuid,jsonb),
  public.broadcast_v2_state(uuid,uuid),public.open_broadcast_v2(uuid,uuid),
  public.read_broadcast_control_v2(uuid,uuid),public.preview_broadcast_v2(uuid,jsonb),
  public.save_broadcast_draft_v2(uuid,jsonb),public.command_broadcast_v2(uuid,jsonb),

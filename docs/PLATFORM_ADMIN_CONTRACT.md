@@ -1,6 +1,6 @@
 # Platform admin contract (migrations 24–26)
 
-`_24_platform_admin_accounts.sql`, `_25_platform_admin_config.sql` and `_26_platform_admin_moderation.sql` (prefix `db/migrations/20261222`) back the Super Admin area `/platform-admin` of base-workspace. **Not applied to Supabase.** Apply in order after `20261222_23`, as `postgres`, only with a separate Owner approval. JSON keys match `base-frontend-web/src/api/platformAdmin.ts`, `platformPublic.ts` and `src/platform/config.ts`.
+`_24_platform_admin_accounts.sql`, `_25_platform_admin_config.sql` and `_26_platform_admin_moderation.sql` (prefix `db/migrations/20261222`) back the Super Admin area `/platform-admin` of base-workspace. **Applied to Supabase on 2026-12-24** (`docs/RELEASE_24_26.md`); do not edit or rerun these files. JSON keys match `base-frontend-web/src/api/platformAdmin.ts`, `platformPublic.ts` and `src/platform/config.ts`.
 
 Every table is RPC-only (RLS on, no client grants). Test: `npm run test:platform-admin`.
 
@@ -76,12 +76,11 @@ A role counts only while `role_approved_at` is set. Every admin RPC starts with 
 
 The exception message is the code; the web maps it in `src/api/platformAdmin.ts` and `src/platform/errors.ts`. `invalid_config` carries a detail. GoTrue hides `registration_closed` behind "Database error saving new user", so the web hides sign-up while `reg` is off.
 
-## Before applying
+## Operations
 
-1. Turn on TOTP in Supabase Auth. Without it nobody can reach `aal2` and the admin area stays closed.
-2. Follow `docs/RELEASE_24_26.md`: preflight, the three files, postflight.
-3. The web may ship first: without these RPCs it runs on built-in defaults.
-4. Each Super Admin should set up TOTP right after release. Until then, someone holding only the password could enrol their own device.
+1. TOTP must be on in Supabase Auth. Without it nobody can reach `aal2` and the admin area stays closed.
+2. The web and the database can ship in either order: without these RPCs the web runs on built-in defaults.
+3. Each Super Admin should set up TOTP right after release. Until then, someone holding only the password could enrol their own device.
 
 A lost phone: remove the factor in the Supabase dashboard, then set it up again. An invite to someone without an account is unusable while `reg` is off.
 

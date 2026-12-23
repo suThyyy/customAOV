@@ -1,6 +1,10 @@
 # Apply migration 24–26 (Super Admin) lên Supabase
 
-**Trạng thái: CHƯA APPLY.** Project `mbgiwrocfacxianindfp`. Chạy trong Supabase SQL Editor với role `postgres`, sau khi Owner duyệt. Đã xác nhận bằng lệnh đọc công khai ngày 24/12/2026: database đã có `_14`–`_23`, chưa có `_24`–`_26`.
+**Trạng thái: ĐÃ APPLY 24/12/2026.** Project `mbgiwrocfacxianindfp`, Owner duyệt, agent chạy qua Supabase SQL Editor. Preflight `READY` (61/61), postflight `DONE` (221/221); trước và sau đều 48 tài khoản, 63 phòng, 4 cộng đồng, 4 giải, 129 tướng. Không chạy lại ba file này.
+
+Mỗi file được gửi dưới dạng một lệnh `DO` chứa nguyên nội dung đã commit (bỏ `begin;` và `commit;` ngoài cùng, mã hóa base64), có kiểm tra md5 trước khi chạy. SQL Editor tự thụt dòng khi nhận chữ gõ, nên không nhập thẳng file nhiều dòng bằng công cụ tự động.
+
+## Cách đã định
 
 Copy file bằng PowerShell, mở ở thư mục repo. Phải có `-Encoding UTF8`, nếu không chữ tiếng Việt sẽ hỏng:
 

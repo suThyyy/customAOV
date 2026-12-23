@@ -126,9 +126,8 @@ begin
    into members from public.game_players p where p.game_id=g.id;
   end if;
  elsif c.kind='tournament' then
-  select coalesce(jsonb_agg(jsonb_build_object('memberId',l.account_id,'side',l.side,'slot',l.slot,'name',coalesce(gp.ingame_name,pr.display_name,'Player')) order by l.side,l.slot),'[]'::jsonb)
-  into members from public.competition_lineups l left join public.game_profiles gp on gp.user_id=l.account_id
-   left join public.profiles pr on pr.id=l.account_id where l.room_id=r.id;
+  select coalesce(jsonb_agg(jsonb_build_object('memberId',l.account_id,'side',l.side,'slot',l.slot+case l.side when 'b' then 5 else 0 end,'name',left(coalesce(public.community_person(l.account_id)->>'display_name','Player'),40)) order by l.side,l.slot),'[]'::jsonb)
+  into members from public.competition_lineups l where l.room_id=r.id;
  else
   select coalesce(jsonb_agg(jsonb_build_object('memberId',p.member_id,'side',p.team,'slot',p.slot,'name',rm.display_name) order by p.slot),'[]'::jsonb)
   into members from public.room_current_players p join public.room_members rm on rm.id=p.member_id

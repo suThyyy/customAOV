@@ -429,6 +429,7 @@ try {
  const cupAfterStart = (await call('read_broadcast_control_v2', cupB.channel.id, tournamentRoomB)).editing;
  assert.equal(cupAfterStart.draft.version, cupPreDraft.version);
  assert.equal(cupAfterStart.members.length, 10);
+ assert.deepEqual(cupAfterStart.members, cupPreStart.members);
  const cupGame1 = cupStart1.game_id;
  await call('assign_game_v2', tournamentRoomB, await matchVersion(), randomUUID(), cupGame1, 'automatic', null);
  await call('command_competition_room', tournamentRoomB, await matchVersion(), randomUUID(),

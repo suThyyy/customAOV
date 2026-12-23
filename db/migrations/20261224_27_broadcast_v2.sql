@@ -352,7 +352,9 @@ begin
  context:=p_request->'context'; scene:=p_request->>'scene';
  if scene is null or scene not in ('WAITING','DRAFT_FRAME','LINEUP','RESULT_FRAME') or
   jsonb_typeof(context) is distinct from 'object' or context->>'gameRef' is null or
-  (p_request->>'layoutProfile') is null or (p_request->>'layoutProfile') not in ('safe-16x9','direct-16x9') or
+  (p_request->>'layoutProfile') is null or
+  (p_request->>'layoutProfile') not in ('safe-16x9','direct-16x9','cutout-16x9') or
+  (scene='RESULT_FRAME' and p_request->>'layoutProfile'='cutout-16x9') or
   jsonb_typeof(p_request->'swapSides') is distinct from 'boolean' or
   jsonb_typeof(p_request->'showCountdown') is distinct from 'boolean' or
   p_request->'durationSeconds' is null or

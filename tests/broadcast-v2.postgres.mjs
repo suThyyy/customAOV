@@ -506,6 +506,25 @@ try {
  const journal = (await db.query('select request::text body from public.broadcast_v2_commands where channel_id=$1', [id])).rows;
  assert.equal(journal.some(row => row.body.includes(cupLink.channel.grant)), false);
  await as(db, ids.owner);
+ const cutoutState = await call('read_broadcast_control_v2', waitingChannel.id, null);
+ const cutoutReq = { ...req, context: cutoutState.editing.context,
+  scene: 'DRAFT_FRAME', layoutProfile: 'cutout-16x9' };
+ const cutoutPreview = await call('preview_broadcast_v2', waitingChannel.id, cutoutReq);
+ assert.equal(cutoutPreview.content.payload.layoutProfile, 'cutout-16x9');
+ const cutoutLink = await cmd(waitingChannel.id, { action: 'ISSUE_LINK', expectedRevision: cutoutState.channel.revision });
+ const cutoutPublished = await cmd(waitingChannel.id, { action: 'PUBLISH', expectedRevision: cutoutLink.channel.revision,
+  sourceVersion: cutoutPreview.sourceVersion, ...cutoutReq });
+ assert.equal(cutoutPublished.published.presentation.payload.layoutProfile, 'cutout-16x9');
+ const cutoutOutput = await call('read_broadcast_output_v2', cutoutLink.channel.grant, -1, null);
+ assert.equal(cutoutOutput.presentation.payload.layoutProfile, 'cutout-16x9');
+ assert.equal((await call('preview_broadcast_v2', waitingChannel.id,
+  { ...cutoutReq, scene: 'WAITING' })).content.scene, 'WAITING');
+ await assert.rejects(call('preview_broadcast_v2', waitingChannel.id,
+  { ...cutoutReq, scene: 'RESULT_FRAME' }), /INVALID_REQUEST/);
+ await assert.rejects(cmd(waitingChannel.id, { action: 'PUBLISH', expectedRevision: cutoutPublished.channel.revision,
+  sourceVersion: cutoutPreview.sourceVersion, ...cutoutReq, scene: 'RESULT_FRAME' }), /INVALID_REQUEST/);
+ await assert.rejects(call('preview_broadcast_v2', waitingChannel.id,
+  { ...cutoutReq, layoutProfile: 'unknown-16x9' }), /INVALID_REQUEST/);
  await as(db, ids.user);
  await assert.rejects(call('open_broadcast_v2', null, tournamentA), /FORBIDDEN/);
  await as(db, ids.owner);

@@ -21,7 +21,7 @@ Every command takes `(p_room_id, p_version, p_command_id, …)`, is Host-only th
 ## New reads
 
 - `read_game_lobby_code_v2(p_game_id)` returns `{game_id, code, previous_code}`. Only the Host and the 10 players of that Game can read it; `code` is shown only while the Game runs; `previous_code` (latest code of another Game, for "Dùng lại") is Host-only. The code is never in `read_room_state_v2`.
-- `read_room_invite_preview_v2(p_invite_code)` returns room name, mode, BO, style, visibility, status, phase, Host name, active member count and the caller's own status. It never returns members or user ids. Permanent accounts only (K).
+- `read_room_invite_preview_v2(p_invite_code)` returns `room_id`, `room_name`, `room_mode`, `best_of`, `play_style`, `visibility`, `status`, `phase`, `host_name`, `active_members` and `my_status`. It never returns members, user ids, lobby codes, or the invite code. Originally permanent accounts only in migration 10 (K); migration 29 (`db/migrations/20261225_29_guest_invite_preview.sql`, HUY-102) keeps the same `STABLE SECURITY DEFINER` signature and `search_path = pg_catalog, public`, grants `EXECUTE` to `anon` and `authenticated` (`PUBLIC` and `service_role` revoked), and lets guests (`anon` and anonymous-auth sessions) read the preview by invite code with `my_status = null`. Permanent accounts receive the same result as before (including their `active`, `left`, or `kicked` status). Null, blank, unknown, or legacy v1 codes raise `P0002` (`Room not found`). Works for public, private, and closed v2 rooms and is not gated by platform maintenance or feature switches; all other room read, discovery, join, and command RPCs remain denied to `anon`.
 
 ## Changed behavior
 
@@ -33,4 +33,4 @@ Every command takes `(p_room_id, p_version, p_command_id, …)`, is Host-only th
 
 ## Verification
 
-`npm run test:room-flow` (106 assertions on disposable PostgreSQL) covers happy paths and rejections: non-host, anon, service_role, stale version, replay and payload mismatch, wrong phase, invalid values, lobby code privacy and immutability of confirmed and cancelled Games.
+`npm run test:room-flow` (106 assertions on disposable PostgreSQL) covers happy paths and rejections for migration 10: non-host, anon, service_role, stale version, replay and payload mismatch, wrong phase, invalid values, lobby code privacy and immutability of confirmed and cancelled Games. `npm run test:guest-invite-preview` verifies migration 29 preflight/postflight, guest (`anon` and anonymous-auth) and permanent-account preview behavior, private/closed/kicked/error cases, and continued `anon` denial on other room RPCs.

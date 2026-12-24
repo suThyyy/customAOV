@@ -10,6 +10,7 @@ const cmd = (id, body) => call('command_broadcast_v2', id, { commandId: randomUU
 try {
  await bootstrap(db);
  await as(db, null, 'postgres');
+ await db.query('alter table auth.users add column if not exists email_confirmed_at timestamptz');
  for (const name of ['20261130_01_game_roster_foundation','20261130_02_room_modes_v2_schema','20261130_03_room_commands_security',
   '20261130_04_room_preparation_queue','20261130_05_games_results_assignments','20261130_06_normal_match_rotation',
   '20261130_07_room_reads_legacy_compat','20261201_09_admin_result_correction','20261130_08_room_modes_activation',
@@ -17,19 +18,23 @@ try {
   '20261218_14_team_tournament_schema','20261218_15_competition_graph','20261218_16_competition_commands',
   '20261218_17_competition_progression','20261218_18_competition_rooms','20261218_19_competition_reads',
   '20261221_20_competition_historical_snapshot_room_phase','20261222_21_competition_roster_lock',
-  '20261222_22_room_turns','20261222_23_room_broadcast','20261224_27_broadcast_v2']) {
+  '20261222_22_room_turns','20261222_23_room_broadcast','20261222_24_platform_admin_accounts',
+  '20261222_25_platform_admin_config','20261222_26_platform_admin_moderation','20261224_27_broadcast_v2',
+  '20261224_28_broadcast_v2_feature']) {
    let sql = migration(name);
    // bootstrap installs equivalent Core guards but cannot reproduce the production source fingerprints.
    if (name === '20261218_16_competition_commands') sql = sql.replace('select public.competition_assert_core();', 'select true;');
    if (name === '20261218_18_competition_rooms') sql = sql.replace('select public.competition_assert_core(true);', 'select true;');
-   if (name === '20261224_27_broadcast_v2') {
-    const pre = readFileSync(new URL('../db/verification/release_27_preflight.sql', import.meta.url), 'utf8');
+   if (/^20261224_2[78]_/.test(name)) {
+    const pre = readFileSync(new URL(`../db/verification/release_${name.slice(9, 11)}_preflight.sql`, import.meta.url), 'utf8');
     assert.ok((await db.query(pre)).rows.every(row => row.ok));
    }
    try { await db.query(sql); } catch (error) { error.message = `${name}: ${error.message}`; throw error; }
   }
- const post = readFileSync(new URL('../db/verification/release_27_postflight.sql', import.meta.url), 'utf8');
- assert.ok((await db.query(post)).rows.every(row => row.ok));
+ for (const release of [27, 28]) {
+  const post = readFileSync(new URL(`../db/verification/release_${release}_postflight.sql`, import.meta.url), 'utf8');
+  assert.ok((await db.query(post)).rows.every(row => row.ok));
+ }
  await as(db, ids.owner);
  const room = (await call('create_room_v2', randomUUID(), 'Broadcast fixture', 'NORMAL', null, 'private', 'fun', 'random')).room_id;
  const opened = await call('open_broadcast_v2', room, null);
@@ -534,6 +539,29 @@ try {
   sourceVersion: cutoutPreview.sourceVersion, ...cutoutReq, scene: 'RESULT_FRAME' }), /INVALID_REQUEST/);
  await assert.rejects(call('preview_broadcast_v2', waitingChannel.id,
   { ...cutoutReq, layoutProfile: 'unknown-16x9' }), /INVALID_REQUEST/);
+ const setObs = async on => {
+  await as(db, null, 'postgres');
+  await db.query(`select public.commit_app_config($1,'settings',version,value||jsonb_build_object('obs',$2::boolean),'Kiểm thử công tắc OBS',null)
+   from public.app_settings where key='settings'`, [ids.super, on]);
+  await as(db, ids.owner);
+ };
+ const linkedForSwitch = await cmd(waitingChannel.id, { action: 'ISSUE_LINK', expectedRevision: inGamePublished.channel.revision });
+ const publishInGame = async revision => cmd(waitingChannel.id, { action: 'PUBLISH', expectedRevision: revision,
+  sourceVersion: (await call('preview_broadcast_v2', waitingChannel.id, inGameReq)).sourceVersion, ...inGameReq });
+ const onAir = await publishInGame(linkedForSwitch.channel.revision);
+ const overlay = known => call('read_broadcast_output_v2', onAir.channel.grant, known, null);
+ assert.equal((await overlay(onAir.channel.revision)).status, 'unchanged');
+ await setObs(false);
+ const dark = await overlay(onAir.channel.revision);
+ assert.equal(dark.status, 'ok');
+ assert.equal(dark.presentation, null);
+ assert.equal(dark.revision, onAir.channel.revision + 1);
+ await assert.rejects(publishInGame(dark.revision), /FEATURE_OFF/);
+ const hiddenWhileOff = await cmd(waitingChannel.id, { action: 'HIDE' });
+ assert.equal(hiddenWhileOff.channel.revision, dark.revision + 1);
+ await setObs(true);
+ assert.equal((await overlay(null)).presentation, null);
+ assert.equal((await publishInGame(hiddenWhileOff.channel.revision)).published.presentation.scene, 'IN_GAME');
  await as(db, ids.user);
  await assert.rejects(call('open_broadcast_v2', null, tournamentA), /FORBIDDEN/);
  await as(db, ids.owner);

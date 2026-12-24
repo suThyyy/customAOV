@@ -350,7 +350,7 @@ begin
  c:=public.broadcast_v2_authorize(p_channel);
  if jsonb_typeof(p_request)<>'object' or length(p_request::text)>12000 then raise exception 'INVALID_REQUEST'; end if;
  context:=p_request->'context'; scene:=p_request->>'scene';
- if scene is null or scene not in ('WAITING','DRAFT_FRAME','LINEUP','RESULT_FRAME') or
+ if scene is null or scene not in ('WAITING','DRAFT_FRAME','LINEUP','IN_GAME','RESULT_FRAME') or
   jsonb_typeof(context) is distinct from 'object' or context->>'gameRef' is null or
   (p_request->>'layoutProfile') is null or
   (p_request->>'layoutProfile') not in ('safe-16x9','direct-16x9','cutout-16x9') or
@@ -406,6 +406,7 @@ begin
    'capacity',10,'slots',slots,'reserveCount',case when count_members=0 then
     greatest(jsonb_array_length(e->'waiting')-10,0) else jsonb_array_length(e->'waiting') end);
  elsif scene='DRAFT_FRAME' then payload:=base||jsonb_build_object('layoutProfile',p_request->>'layoutProfile');
+ elsif scene='IN_GAME' then payload:=base;
  elsif scene='RESULT_FRAME' then
   payload:=base||jsonb_build_object('layoutProfile',p_request->>'layoutProfile','result',
    case when e->'result'->>'status'='pending' then '{"status":"pending"}'::jsonb else

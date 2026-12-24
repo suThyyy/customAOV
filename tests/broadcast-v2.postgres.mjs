@@ -519,9 +519,18 @@ try {
  assert.equal(cutoutOutput.presentation.payload.layoutProfile, 'cutout-16x9');
  assert.equal((await call('preview_broadcast_v2', waitingChannel.id,
   { ...cutoutReq, scene: 'WAITING' })).content.scene, 'WAITING');
+ const inGameReq = { ...cutoutReq, scene: 'IN_GAME' };
+ const inGamePreview = await call('preview_broadcast_v2', waitingChannel.id, inGameReq);
+ assert.deepEqual(Object.keys(inGamePreview.content.payload).sort(),
+  ['bestOf', 'blue', 'eventLabel', 'gameNumber', 'red', 'roundLabel']);
+ const inGamePublished = await cmd(waitingChannel.id, { action: 'PUBLISH', expectedRevision: cutoutPublished.channel.revision,
+  sourceVersion: inGamePreview.sourceVersion, ...inGameReq });
+ assert.equal(inGamePublished.published.presentation.scene, 'IN_GAME');
+ assert.equal(inGamePublished.published.presentation.expiresAt, null);
+ assert.equal(inGamePublished.published.stale, null);
  await assert.rejects(call('preview_broadcast_v2', waitingChannel.id,
   { ...cutoutReq, scene: 'RESULT_FRAME' }), /INVALID_REQUEST/);
- await assert.rejects(cmd(waitingChannel.id, { action: 'PUBLISH', expectedRevision: cutoutPublished.channel.revision,
+ await assert.rejects(cmd(waitingChannel.id, { action: 'PUBLISH', expectedRevision: inGamePublished.channel.revision,
   sourceVersion: cutoutPreview.sourceVersion, ...cutoutReq, scene: 'RESULT_FRAME' }), /INVALID_REQUEST/);
  await assert.rejects(call('preview_broadcast_v2', waitingChannel.id,
   { ...cutoutReq, layoutProfile: 'unknown-16x9' }), /INVALID_REQUEST/);

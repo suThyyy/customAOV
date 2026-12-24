@@ -8,6 +8,6 @@ Errors use the contract's exception message, including `FORBIDDEN`, `REVISION_CO
 
 `published.stale` is null while hidden or after a LINEUP expires. A live RESULT_FRAME compares the result of its published game reference, then every live scene compares team names, score and BO. A new game reference counts as `SCORE`, except the pre-series reference becoming the same first game at START. WAITING and LINEUP also compare their published roster; neutral WAITING includes the waiting list. Priority is RESULT, SCORE, ROSTER.
 
-`cutout-16x9` is a DRAFT_FRAME layout; RESULT_FRAME rejects it, while WAITING and LINEUP ignore the layout choice.
+`cutout-16x9` is a DRAFT_FRAME layout; RESULT_FRAME rejects it, while WAITING, LINEUP and IN_GAME ignore the layout choice. IN_GAME carries only the shared team, score and game fields and never expires.
 
 For rollback, first stop v2 frontend publication and revoke active v2 grants. Then drop the six v2 RPCs, four internal helpers, the Room Series draft trigger, and the four `broadcast_v2_*` tables in dependency order. Do not alter v1 tables or RPCs.

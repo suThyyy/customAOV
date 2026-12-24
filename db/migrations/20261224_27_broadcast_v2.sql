@@ -622,5 +622,11 @@ grant execute on function public.open_broadcast_v2(uuid,uuid),public.read_broadc
  public.preview_broadcast_v2(uuid,jsonb),public.save_broadcast_draft_v2(uuid,jsonb),
  public.command_broadcast_v2(uuid,jsonb) to authenticated;
 grant execute on function public.read_broadcast_output_v2(uuid,bigint,jsonb) to anon,authenticated;
+-- Migration 24 owns this function; databases without it have no platform guard to extend.
+do $$ begin
+ if to_regprocedure('public.install_platform_write_guards()') is not null then
+  perform public.install_platform_write_guards();
+ end if;
+end $$;
 notify pgrst,'reload schema';
 commit;

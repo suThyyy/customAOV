@@ -12,6 +12,8 @@ checks(name,ok) as (
  from functions left join pg_proc p on p.oid=to_regprocedure('public.'||sig)
  union all select 'draft transfer trigger',exists(select from pg_trigger
   where tgrelid='public.room_series'::regclass and tgname='broadcast_v2_draft_series' and tgenabled='O')
+ union all select 'write guard '||name,to_regprocedure('public.install_platform_write_guards()') is null or exists(select from pg_trigger
+  where tgrelid=to_regclass('public.'||name) and tgname='a0_platform_write_guard' and tgenabled='O') from tables
  union all select 'private helpers',not exists(select from pg_proc p where p.oid=any(array[
   to_regprocedure('public.broadcast_v2_authorize(uuid)'),to_regprocedure('public.broadcast_v2_editing(uuid,uuid)'),
   to_regprocedure('public.broadcast_v2_state(uuid,uuid)'),to_regprocedure('public.broadcast_v2_transfer_draft()'),

@@ -10,6 +10,7 @@
     "test:foundation": "node tests/huy31-foundation.postgres.mjs",
     "test:room-modes": "node tests/room-modes-v2.postgres.mjs",
     "test:room-flow": "node tests/room-flow-v2.postgres.mjs",
+    "test:broadcast-v2": "node tests/broadcast-v2.postgres.mjs",
     "test:community": "node tests/community.postgres.mjs",
     "test:release-10-12": "node tests/release-10-12.postgres.mjs",
     "test:room-discovery": "node tests/room-discovery.postgres.mjs",

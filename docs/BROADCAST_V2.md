@@ -10,4 +10,6 @@ Errors use the contract's exception message, including `FORBIDDEN`, `REVISION_CO
 
 `cutout-16x9` is a DRAFT_FRAME layout; RESULT_FRAME rejects it, while WAITING, LINEUP and IN_GAME ignore the layout choice. IN_GAME carries only the shared team, score and game fields and never expires.
 
+Migration `20261224_28_broadcast_v2_feature.sql` ties v2 to the `obs` platform switch. Switching it off hides every active channel and moves the revision of those on air; `PUBLISH` then fails with `FEATURE_OFF`, while `HIDE`, `REVOKE_LINK` and `END` still work. Switching it on does not restore old scenes. Drop its two triggers and functions first when rolling back.
+
 For rollback, first stop v2 frontend publication and revoke active v2 grants. Then drop the six v2 RPCs, four internal helpers, the Room Series draft trigger, and the four `broadcast_v2_*` tables in dependency order. Do not alter v1 tables or RPCs.

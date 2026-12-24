@@ -51,7 +51,8 @@ try {
   '20261218_14_team_tournament_schema', '20261218_15_competition_graph', '20261218_16_competition_commands', '20261218_17_competition_progression',
   '20261218_18_competition_rooms', '20261218_19_competition_reads', '20261221_20_competition_historical_snapshot_room_phase',
   '20261222_21_competition_roster_lock', '20261222_22_room_turns', '20261222_23_room_broadcast',
-  '20261222_24_platform_admin_accounts', '20261222_25_platform_admin_config', '20261222_26_platform_admin_moderation']) {
+  '20261222_24_platform_admin_accounts', '20261222_25_platform_admin_config', '20261222_26_platform_admin_moderation',
+  '20261224_27_broadcast_v2', '20261224_28_broadcast_v2_feature']) {
   // Fixture limitation: the drift assertion pins Production bodies of the role guards, which bootstrap() installs in an
   // equivalent form. Only that assertion call is skipped; every other statement runs unchanged.
   const source = migration(name).replace(/^select public\.competition_assert_core\([^)]*\);/gm, '');

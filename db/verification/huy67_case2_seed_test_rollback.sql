@@ -141,14 +141,20 @@ BEGIN
 
   -- 9 ván độc lập, assignments rỗng (khai Hero/Lane một phần / không khai -> Case 2).
   FOR i IN 1..9 LOOP
-    INSERT INTO public.series_games (id, series_id, game_no, started_at, winner, assignments)
+    -- Prod có partial unique index series_one_started_unconfirmed_game (series_id) WHERE ended_at IS NULL;
+    -- set sẵn ended_at/confirmed_at để 9 ván cùng series hợp lệ. Case 2 sync_game chỉ dùng started_at + winner.
+    INSERT INTO public.series_games (id, series_id, game_no, started_at, ended_at, confirmed_at, confirmed_by, winner, assignments)
     VALUES (
       CASE i
         WHEN 1 THEN g_in10 WHEN 2 THEN g_out_plus WHEN 3 THEN g_out_minus
         WHEN 4 THEN g_out30 WHEN 5 THEN g_hits1 WHEN 6 THEN g_wrong
         WHEN 7 THEN g_badwin WHEN 8 THEN g_multi ELSE g_wrongcamp
       END,
-      v_series, i, v_base_start + (i || ' minutes')::interval, 'a', '[]'::jsonb
+      v_series, i,
+      v_base_start + (i || ' minutes')::interval,
+      v_base_start + (i || ' minutes')::interval + interval '15 minutes',
+      v_base_start + (i || ' minutes')::interval + interval '15 minutes',
+      v_host, 'a', '[]'::jsonb
     );
   END LOOP;
 

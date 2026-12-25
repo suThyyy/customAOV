@@ -41,7 +41,8 @@ create table public.game_profiles (
   created_at timestamptz not null default now()
 );
 create table public.community_events (id uuid primary key, community_id uuid);
-create table public.competition_tournaments (id uuid primary key, community_id uuid, btc_id uuid);
+create table public.competition_tournaments (id uuid primary key, community_id uuid, btc_id uuid, name text, state text, format text, scope text);
+create table public.competition_matches (tournament_id uuid references public.competition_tournaments(id), node_id text, graph_version int, best_of int, primary key (tournament_id, node_id));
 create table public.rooms (
   id uuid primary key, host_user_id uuid, invite_code text, status text, room_name text,
   best_of int, visibility text, play_style text, allocation_mode text, room_mode text,
@@ -63,7 +64,7 @@ create table public.series_players (
 );
 create table public.series_games (
   id uuid primary key, series_id uuid references public.room_series(id),
-  game_no int, started_at timestamptz, ended_at timestamptz, confirmed_at timestamptz,
+  game_no int, started_at timestamptz, ended_at timestamptz, confirmed_at timestamptz, confirmed_by uuid,
   cancelled_at timestamptz, winner text, assignments jsonb not null default '[]'::jsonb
 );
 create table public.game_roster_snapshots (
@@ -80,6 +81,11 @@ create table public.game_players (
 create function public.capture_started_legacy_game() returns trigger
 language plpgsql as $$
 begin
+  if (select count(*) from public.series_players where series_id = new.series_id) <> 10
+     or (select count(*) from public.series_players where series_id = new.series_id and team = 'a') <> 5
+     or (select count(*) from public.series_players where series_id = new.series_id and team = 'b') <> 5 then
+    raise exception 'Malformed legacy Series roster: %', new.series_id;
+  end if;
   insert into public.game_roster_snapshots(game_id, room_id, snapshot_origin)
   values (new.id, (select room_id from public.room_series where id = new.series_id), 'legacy_start_capture');
   insert into public.game_players(game_id, member_id, display_name, slot, team)

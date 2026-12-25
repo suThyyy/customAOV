@@ -237,6 +237,54 @@ try {
  await reject(db.query('update public.series_games set cancelled_at=null where id=$1', [lg1]), /IMMUTABLE/);
  await reject(db.query('update public.series_games set match_id=null where id=$1', [g1]), /IMMUTABLE/);
 
+ // Upgrade the migration-10 fixture with only the ordinary-room dependencies of 24.
+ // No tournament data or tournament operations are simulated here.
+ await db.query('alter table public.rooms add column competition_tournament_id uuid, add column competition_team_a_id uuid, add column competition_team_b_id uuid');
+ const ordinaryGuard = migration('20261218_18_competition_rooms').match(/create function public\.competition_forbid_ordinary[\s\S]*?\$\$;/);
+ assert.ok(ordinaryGuard);
+ await db.query(ordinaryGuard[0]);
+ await db.query(migration('20261222_23_room_broadcast'));
+ await db.query(migration('20261225_24_room_stage_flow'));
+ await as(db, ids.owner);
+ for (const bo of [null,3,5,7]) {
+  const rid = await create(bo ? 'COMPETITIVE' : 'NORMAL', bo);
+  const first = await play(rid);
+  const initial = await state(rid);
+  await command('cancel_game_v2', rid, { p_game_id: first });
+  const reset = await state(rid);
+  eq(teams(reset), teams(initial));
+  eq([reset.preparation.series_id, reset.preparation.planned_game_no, reset.series.complete], [null,1,true]);
+  await command('set_room_format_v2', rid, { p_room_mode:'COMPETITIVE', p_best_of:bo ?? 3 });
+  await balance(rid);
+  const second = await start(rid);
+  await confirm(rid, second.game_id);
+  const args = { p_loser:'a', p_reason:'AFK', p_confirm:true };
+  await reject(command('forfeit_series_v2', rid, args), /INVALID_PHASE/);
+  await prepare(rid);
+  const third = await start(rid);
+  await command('cancel_game_v2', rid, { p_game_id:third.game_id });
+  eq((await state(rid)).preparation.series_id, second.series_id);
+  await reject(command('set_room_format_v2', rid, { p_room_mode:'NORMAL', p_best_of:null }), /INVALID_PHASE/);
+  await reject(command('forfeit_series_v2', rid, { ...args, p_reason:' ' }), /FORFEIT_CONFIRMATION_REQUIRED/);
+  const request = { ...args, p_room_id:rid, p_version:await version(db,rid), p_command_id:randomUUID() };
+  await as(db, ids.user);
+  await reject(rpc('forfeit_series_v2', request), e => e.code === '42501');
+  await as(db, ids.owner);
+  await rpc('forfeit_series_v2', request);
+  eq((await rpc('forfeit_series_v2', request)).replayed, true);
+  const final = await state(rid);
+  eq([final.room.phase_v2,final.series.forfeit_loser,final.series.blue_wins,final.series.red_wins], ['SERIES_COMPLETE','a',1,0]);
+  eq(final.games.filter(g=>g.winner).length,1);
+  const {preview} = await rpc('control_broadcast', {p_room:rid,p_op:'preview',p_scene:'win',p_revision:0,p_expected:null});
+  eq([preview.blue,preview.red,preview.winner], [1,((bo ?? 3)+1)/2,'b']);
+  await reject(db.query('select * from public.room_series_forfeits'), e => e.code === '42501');
+  await as(db, null, 'postgres');
+  eq((await db.query('select actor_id, reason from public.room_series_forfeits where series_id=$1',[second.series_id])).rows,[{actor_id:ids.owner,reason:'AFK'}]);
+  await as(db, ids.owner);
+  await command('prepare_next_series_v2',rid,{p_keep_players:true});
+  eq((await state(rid)).currentPlayers.length,10);
+ }
+ await as(db, null, 'postgres');
  const audit = await db.query(readFileSync(new URL('../db/verification/room_modes_v2_postflight.sql', import.meta.url), 'utf8'));
  eq(audit[0].rows.every(r => r.relrowsecurity && r.client_writes_denied && r.guest_denied), true);
  eq(audit[1].rows.every(r => r.sealed && r.roster_valid), true);

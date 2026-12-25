@@ -99,6 +99,8 @@ Standings `{complete,unresolved,rows:[{team_id,points,difference,played,h2h,tied
 | result | game_id,match_id nullable,winner:a/b,confirm:true | Latest confirm Core; persist score_a/b sau mỗi confirmed Game, chỉ full series mới propagate |
 | forfeit | loser_team_id,reason,confirm:true | Official winner threshold/loser actual wins; active Game có ended_at/cancelled_at như cancel_game_v2, không tạo next draft vì series đã terminal; không fake Game/revision/stat |
 
+`set_competition_game_side(p_room_id uuid,p_version bigint,p_command_id uuid,p_blue_side text) → {room_id,version,game_no,blue_side,replayed}` (migration `20261225_30_game_sides.sql`, HUY-114): BTC chọn đội `a` hoặc `b` ở bên xanh (bên chọn tướng trước). Server tự chọn ván: ván đang đấu, nếu không có thì ván kế tiếp; ván đã xong không đổi được. Cùng version check và receipts với `command_competition_room`, tăng `rooms.version`. Chữ `a`/`b` vẫn là hai đội ở mọi nơi khác, nên đổi bên không đụng tỉ số, người thắng hay snapshot. Lưu ở `competition_game_sides` (RLS, không cấp quyền trực tiếp). Kiểm tra bằng `npm run test:game-sides`.
+
 Hero/Lane và Lobby ID giữ RPC hiện hữu `assign_game_v2`, `set_game_lobby_code_v2`, `read_game_lobby_code_v2` và timing/access hiện tại. Private clones `competition_core_start`/`competition_core_confirm` reuse core internals, không có client grants. Generic/legacy room mutations bị guard, kể cả SQL wrappers qua `room_v2_queue_command`; ordinary Custom Room giữ đường đi cũ. Không expose queue/guest/random/rotate/cross-Team swap trong adapter Tournament.
 
 ## Read RPCs
@@ -109,6 +111,7 @@ Hero/Lane và Lobby ID giữ RPC hiện hữu `assign_game_v2`, `set_game_lobby_
 | search_competition_members(p_team_id uuid,p_query text) | Max 50 real Community persons + account_id/current_team_id; current Captain |
 | read_competition(p_tournament_id uuid default null,p_community_id uuid default null) | List hoặc detail; public published overview/graph, draft chỉ BTC; invite_hash luôn bỏ; roster chỉ BTC hoặc Team Community member |
 | read_competition_room(p_room_id uuid) | Room version/phase/can_manage/match/locked; live_roster, preparation, actual_score, official_score, can_read_games, active_game, completed_games, cancelled_games; BTC, live participant hoặc existing Room read authority |
+| read_competition_game_sides(p_room_id uuid) | `[{game_no,blue_side}]` theo số ván, chỉ gồm ván BTC đã chọn; ván không có dòng thì giữ bên của ván trước gần nhất, mặc định đội a bên xanh; quyền như read_competition_room |
 | read_competition_achievements(p_account_id uuid) | Historical award array, authenticated |
 | validate_competition_invitation(p_tournament_id uuid,p_token text) | `{tournament_id,name,confirmation_required:true}`; valid open INVITATION, authenticated |
 

@@ -13,7 +13,7 @@ const call = async (name, ...args) => (await db.query(
  `select public.${name}(${args.map((_, i) => `$${i + 1}`).join(',')}) value`,
  args.map(v => v && typeof v === 'object' ? JSON.stringify(v) : v))).rows[0].value;
 const verify = async (name, verdict) => {
- const sql = readFileSync(new URL(`../db/verification/release_30_${name}.sql`, import.meta.url), 'utf8');
+ const sql = readFileSync(new URL(`../db/verification/release_32_${name}.sql`, import.meta.url), 'utf8');
  await db.query('begin transaction read only');
  let rows;
  try { rows = (await db.query(sql)).rows; } finally { await db.query('rollback'); }
@@ -24,7 +24,7 @@ const brokenPostflight = async (change, failed) => {
  await db.query('begin');
  try {
   await db.query(change);
-  const sql = readFileSync(new URL('../db/verification/release_30_postflight.sql', import.meta.url), 'utf8');
+  const sql = readFileSync(new URL('../db/verification/release_32_postflight.sql', import.meta.url), 'utf8');
   eq((await db.query(sql)).rows.filter(r => !r.ok).map(r => r.name), failed);
  } finally { await db.query('rollback'); }
 };
@@ -43,6 +43,7 @@ try {
   '20261218_19_competition_reads', '20261221_20_competition_historical_snapshot_room_phase',
   '20261222_21_competition_roster_lock', '20261222_22_room_turns', '20261222_23_room_broadcast',
   '20261222_24_platform_admin_accounts', '20261222_25_platform_admin_config', '20261222_26_platform_admin_moderation',
+  '20261225_24_room_stage_flow',
  ]) {
   const sql = migration(name).replace(/^select public\.competition_assert_core\([^)]*\);/gm, '');
   try { await db.query(sql); } catch (e) { throw new Error(`${name}: ${e.message}`); }
@@ -54,10 +55,10 @@ try {
 
  await verify('preflight', 'READY');
  await verify('postflight', 'STOP');
- await db.query(migration('20261225_30_game_sides').replace(/\r?\n/g, '\r\n'));
+ await db.query(migration('20261225_32_game_sides').replace(/\r?\n/g, '\r\n'));
  await verify('postflight', 'DONE');
  eq(await verify('preflight', 'STOP'), ['not applied yet']);
- await reject(db.query(migration('20261225_30_game_sides')), /already applied/);
+ await reject(db.query(migration('20261225_32_game_sides')), /already applied/);
  await db.query('rollback');
  await brokenPostflight('grant select on public.competition_game_sides to authenticated', ['table private']);
  await brokenPostflight('grant execute on function public.set_competition_game_side(uuid,bigint,uuid,text) to anon',
@@ -169,7 +170,7 @@ try {
  eq((await sides()).length, 2);
  await as(db, null, 'postgres');
  eq((await db.query('select count(*)::int n from public.competition_receipts where payload->\'action\'->>\'type\'=\'side\'')).rows[0].n, 5);
- console.log(`Migration 30 game sides: ${checks} checks passed`);
+ console.log(`Migration 32 game sides: ${checks} checks passed`);
 } finally {
  await cluster.stop();
 }

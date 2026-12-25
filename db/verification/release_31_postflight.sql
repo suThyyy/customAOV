@@ -1,4 +1,4 @@
--- READ ONLY. Every ok must be true after migration 29.
+-- READ ONLY. Every ok must be true after migration 31.
 with anon_denied_rpcs(sig) as (values
  ('read_room_state_v2(uuid)'),('read_room_history_v2(uuid,integer,integer,integer)'),
  ('read_game_detail_v2(uuid)'),('read_game_lobby_code_v2(uuid)'),

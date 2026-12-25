@@ -1,7 +1,7 @@
 -- HUY-114: the tournament BTC chooses which team plays the blue side (first pick) in each Game.
 -- Side letters a/b keep identifying the two TEAMS everywhere (scores, winners, rosters). This only records
 -- which of them sits on the blue side, so no applied object, score or snapshot changes.
--- Applies after 20261222_26_platform_admin_moderation.sql as postgres; does not depend on 20261225_29.
+-- Applies after 20261222_26_platform_admin_moderation.sql as postgres; does not depend on 20261225_31.
 begin;
 do $$ begin
  if current_user<>'postgres' then raise exception 'Reviewed postgres operator required'; end if;
@@ -11,7 +11,7 @@ do $$ begin
   or not exists(select from pg_constraint where conrelid=to_regclass('public.competition_tournaments') and conname='competition_cancel_pair') then
   raise exception 'Apply 20261222_26 first';
  end if;
- if to_regclass('public.competition_game_sides') is not null then raise exception 'Migration 30 is already applied'; end if;
+ if to_regclass('public.competition_game_sides') is not null then raise exception 'Migration 32 is already applied'; end if;
 end $$;
 
 create table public.competition_game_sides (

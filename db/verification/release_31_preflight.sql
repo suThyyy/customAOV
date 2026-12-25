@@ -1,4 +1,4 @@
--- READ ONLY. Every ok must be true before migration 29.
+-- READ ONLY. Every ok must be true before migration 31.
 with checks(name,ok) as (values
  ('operator',current_user='postgres'),
  ('migration 28 guards',to_regprocedure('public.guard_broadcast_v2_feature()') is not null

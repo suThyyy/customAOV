@@ -18,7 +18,7 @@ const rpc = async (name, args = {}) => {
   entries.map(([, v]) => v && typeof v === 'object' ? JSON.stringify(v) : v),
  )).rows[0].value;
 };
-const verifySql = name => readFileSync(new URL(`../db/verification/release_29_${name}.sql`, import.meta.url), 'utf8');
+const verifySql = name => readFileSync(new URL(`../db/verification/release_31_${name}.sql`, import.meta.url), 'utf8');
 const runVerify = async (name, verdict, expectedFailed) => {
  await db.query('begin transaction read only');
  let rows;
@@ -75,28 +75,29 @@ try {
   try { await db.query(sql); } catch (e) { throw new Error(`${name}: ${e.message}`); }
  }
 
- // Preflight and migration 29 must refuse to run before migration 28 is in place.
+ // Preflight and migration 31 must refuse to run before migration 28 is in place.
  await runVerify('preflight', 'STOP', ['migration 28 guards', 'migration 28 triggers']);
- await reject(db.query(migration('20261225_29_guest_invite_preview')), /Apply 20261224_28 first/);
+ await reject(db.query(migration('20261225_31_guest_invite_preview')), /Apply 20261224_28 first/);
  await db.query('rollback');
 
- // Apply migration 28, plus Supabase default privileges to ensure 29 revokes PUBLIC/service_role cleanly.
+ // Apply migration 28, plus Supabase default privileges to ensure 31 revokes PUBLIC/service_role cleanly.
  await db.query(migration('20261224_28_broadcast_v2_feature'));
+ await db.query(migration('20261225_24_room_stage_flow'));
  for (const role of ['anon', 'authenticated', 'service_role']) {
   await db.query(`alter default privileges in schema public grant all on functions to ${role}`);
  }
 
- // Preflight READY before 29; postflight STOP before 29.
+ // Preflight READY before 31; postflight STOP before 31.
  await runVerify('preflight', 'READY');
  await runVerify('postflight', 'STOP', ['preview definition', 'preview grants']);
 
- // Apply migration 29 with CRLF line endings (simulating SQL Editor paste on Windows).
- await db.query(migration('20261225_29_guest_invite_preview').replace(/\r?\n/g, '\r\n'));
+ // Apply migration 31 with CRLF line endings (simulating SQL Editor paste on Windows).
+ await db.query(migration('20261225_31_guest_invite_preview').replace(/\r?\n/g, '\r\n'));
 
- // Postflight DONE after 29; preflight now refuses (STOP); second run of 29 refuses.
+ // Postflight DONE after 31; preflight now refuses (STOP); second run of 31 refuses.
  await runVerify('postflight', 'DONE');
  await runVerify('preflight', 'STOP', ['migration 10 definition', 'not applied yet']);
- await reject(db.query(migration('20261225_29_guest_invite_preview')), /differs from 20261210_10/);
+ await reject(db.query(migration('20261225_31_guest_invite_preview')), /differs from 20261210_10/);
  await db.query('rollback');
 
  // Postflight catches grant regressions on room RPCs and preview grants.

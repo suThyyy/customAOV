@@ -1,4 +1,4 @@
--- READ ONLY. Every ok must be true after migration 30.
+-- READ ONLY. Every ok must be true after migration 32.
 with rpcs(sig,volatility,hash) as (values
  ('set_competition_game_side(uuid,bigint,uuid,text)','v','986f98a5097e9f248f1d1a5fde81a0dc'),
  ('read_competition_game_sides(uuid)','s','45aa74db6e2cfb80153574872d65e10c')),

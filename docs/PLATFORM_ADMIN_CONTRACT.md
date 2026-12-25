@@ -40,6 +40,7 @@ A role counts only while `role_approved_at` is set. Every admin RPC starts with 
 | `set_platform_role(p_target, p_expected_role, p_role, p_reason)` | `user` or `admin`; never self or another Super Admin |
 | `restrict_account(p_target, p_kind, p_days, p_reason)` | `mute` (days null) or `lock` (1, 7, 30, null = permanent) |
 | `lift_restriction(p_target, p_reason)` | |
+| `remove_account_avatar(p_target, p_expected, p_reason)` | Uploaded pictures only. Delete the file through the Storage API first, otherwise `avatar_file_exists`; `avatar_changed` when the person picked another picture meanwhile |
 | `create_role_invite(p_email, p_reason)` | Returns `{id, token, expires_at}`. 64 hex characters, shown once; only its sha256 is stored; one use, 7 days |
 | `list_role_invites()`, `revoke_role_invite(p_id)` | |
 | `read_app_config_admin(p_key)` | `settings`, `catalog`, `ui`, `gamedata`; includes the last 20 revisions |

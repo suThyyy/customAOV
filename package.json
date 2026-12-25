@@ -16,6 +16,7 @@
     "test:community": "node tests/community.postgres.mjs",
     "test:release-10-12": "node tests/release-10-12.postgres.mjs",
     "test:room-discovery": "node tests/room-discovery.postgres.mjs",
+    "test:rooms-page": "node tests/rooms-page.postgres.mjs",
     "test:platform-admin": "node tests/platform-admin.postgres.mjs",
     "test:release-24-26": "node tests/release-24-26.postgres.mjs",
     "test:admin-correction": "node tests/admin-correction.postgres.mjs",
